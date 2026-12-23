@@ -55,21 +55,20 @@
 }
 
 .brand-mark {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--se-blue-50);
-  border: 1px solid #d6e8ff;
+  width: 56px;
+  height: 46px;
+  border-radius: 8px;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .brand-mark svg {
-  width: 34px;
-  height: 34px;
+  width: 56px;
+  height: 46px;
   display: block;
 }
 
