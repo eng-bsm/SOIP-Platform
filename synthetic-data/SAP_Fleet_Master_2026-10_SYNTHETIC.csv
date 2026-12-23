@@ -1,0 +1,13 @@
+Equipment Number,Fleet Number,Plate Number,Vehicle Type,Model,Department,Operational Status
+EQ-1001,FLT-01,SYN-1001,Sedan,Toyota Camry 2024,Logistics,ACTIVE
+EQ-1002,FLT-02,SYN-1002,Sedan,Toyota Camry 2024,Logistics,ACTIVE
+EQ-1003,FLT-03,SYN-1003,Sedan,Hyundai Sonata 2023,Facilities,ACTIVE
+EQ-1004,FLT-04,SYN-1004,Sedan,Toyota Camry 2024,Facilities,ACTIVE
+EQ-1005,FLT-05,SYN-1005,SUV,Toyota Prado 2024,Field Ops,ACTIVE
+EQ-1006,FLT-06,SYN-1006,SUV,Toyota Prado 2024,Field Ops,ACTIVE
+EQ-1007,FLT-07,SYN-1007,SUV,Toyota Prado 2023,Field Ops,ACTIVE
+EQ-1008,FLT-08,SYN-1008,SUV,Nissan Patrol 2024,Inspection,ACTIVE
+EQ-1009,FLT-09,SYN-1009,Pickup,Toyota Hilux 2023,Maintenance,ACTIVE
+EQ-1010,FLT-10,SYN-1010,Pickup,Toyota Hilux 2022,Maintenance,INACTIVE
+EQ-1011,FLT-11,SYN-1011,Pickup,Ford Ranger 2024,Projects,ACTIVE
+EQ-1012,FLT-12,SYN-1012,Pickup,Toyota Hilux 2024,Projects,ACTIVE

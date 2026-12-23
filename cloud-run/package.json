@@ -1,0 +1,12 @@
+{
+  "name": "soip-cloud-run-analytics",
+  "version": "1.0.0",
+  "description": "Optional Google Cloud Run scalable overflow backend for SOIP workloads exceeding Google Apps Script quotas (>25,000 rows or >15MB files).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

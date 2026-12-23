@@ -1,0 +1,119 @@
+/**
+ * View 10: Intelligent Reports & Insights (التقارير والرؤى)
+ * 8 evidence-backed enterprise report generators with downloadable Excel/CSV and print-ready PDF export.
+ */
+window.SOIP_VIEWS = window.SOIP_VIEWS || {};
+
+window.SOIP_VIEWS.reports = async function(container) {
+  const I = window.SOIP_I18N;
+  const S = window.SOIP_STATE;
+
+  const REPORT_TYPES = [
+    { id: 'EXECUTIVE', ar: 'التقرير التنفيذي الشامل', en: 'Executive Summary Report' },
+    { id: 'FLEET', ar: 'تقرير ذكاء الأسطول', en: 'Fleet Intelligence Report' },
+    { id: 'FUEL', ar: 'تقرير كفاءة الوقود', en: 'Fuel Efficiency Report' },
+    { id: 'TRACKING', ar: 'تقرير موثوقية التتبع GPS', en: 'Tracking Reliability Report' },
+    { id: 'MAINTENANCE', ar: 'تقرير تحليل الصيانة', en: 'Maintenance Analysis Report' },
+    { id: 'ANOMALY', ar: 'تقرير الشذوذ والتحقيقات', en: 'Anomaly Investigation Report' },
+    { id: 'DATA_QUALITY', ar: 'تقرير جودة البيانات', en: 'Data Quality & Lineage Report' },
+    { id: 'HISTORICAL', ar: 'تقرير المقارنة التاريخية', en: 'Historical Comparison Report' }
+  ];
+
+  let activeReport = null;
+
+  function render() {
+    container.innerHTML =
+      '<div class="grid-sidebar-split">' +
+        '<div class="panel no-print">' +
+          '<div class="panel-header"><div class="panel-title">' + I.bi('كتالوج التقارير التحليلية (8 تقارير)', 'Analytical Report Catalog (8 Types)') + '</div></div>' +
+          '<div class="panel-body">' +
+            REPORT_TYPES.map(function(rt) {
+              const sel = activeReport && activeReport.reportType === rt.id ? ' active' : '';
+              return '<button class="role-card' + sel + '" data-rtype="' + rt.id + '">' +
+                '<div style="font-weight:700;font-size:13px;color:#0B1F3A;">' + I.escHtml(I.bi(rt.ar, rt.en)) + '</div>' +
+                '<div style="font-size:11px;color:#64748B;" class="mono">' + rt.id + '</div>' +
+              '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="panel" id="report-preview-panel">' +
+          (activeReport ? renderReportPreview(activeReport) :
+            '<div class="empty-state" style="padding:48px 20px;">' +
+              '<h3>' + I.bi('اختر نوع التقرير لتوليده من البيانات الفعلية', 'Select a Report Type to Generate From Validated Data') + '</h3>' +
+              '<p style="font-size:12.5px;">' + I.bi('يتضمن كل تقرير فترة التغطية، المصادر المعتمدة، طابع التحليل، أبرز النتائج بالأدلة، التوصيات، وحدود البيانات مع تصدير Excel/CSV و PDF.', 'Every report includes reporting period, data sources, analysis timestamp, evidence-backed findings, recommendations, and data limitations with Excel/CSV & PDF export.') + '</p>' +
+            '</div>') +
+        '</div>' +
+      '</div>';
+
+    container.querySelectorAll('[data-rtype]').forEach(function(btn) {
+      btn.onclick = async function() {
+        try {
+          const period = S.state.selectedPeriod === 'ALL' ? null : S.state.selectedPeriod;
+          activeReport = await window.SOIP_API.call('reports.generate', {
+            reportType: btn.dataset.rtype,
+            period: period,
+            lang: I.getLang()
+          });
+          S.toast(I.bi('تم توليد التقرير وأرشفته في الخزنة: ', 'Report generated & archived: ') + activeReport.reportId);
+          render();
+        } catch (err) { S.toast(err.message, 'error'); }
+      };
+    });
+
+    if (activeReport) {
+      const csvBtn = document.getElementById('rpt-export-csv');
+      if (csvBtn) csvBtn.onclick = function() {
+        S.downloadFile(activeReport.reportId + '_' + activeReport.reportType + '.csv', activeReport.csvExport, 'text/csv;charset=utf-8;');
+      };
+      const pdfBtn = document.getElementById('rpt-export-pdf');
+      if (pdfBtn) pdfBtn.onclick = function() { window.print(); };
+    }
+  }
+
+  function renderReportPreview(r) {
+    return '<div class="panel-header">' +
+      '<div>' +
+        '<div class="panel-title">' + I.escHtml(I.bi(r.titleAr, r.titleEn)) + '</div>' +
+        '<div class="panel-subtitle mono">' + I.escHtml(r.reportId) + ' • ' + I.bi('الفترة: ', 'Period: ') + I.escHtml(r.reportingPeriod) + ' • ' + I.escHtml(r.generatedAt) + '</div>' +
+      '</div>' +
+      '<div class="no-print" style="display:flex;gap:8px;">' +
+        '<button class="btn btn-sm btn-primary" id="rpt-export-csv">' + I.t('exportCsv') + '</button>' +
+        '<button class="btn btn-sm btn-navy" id="rpt-export-pdf">' + I.t('exportPdf') + '</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="panel-body">' +
+      '<div class="evidence-grid">' +
+        '<div class="evidence-kv">' + I.bi('فترة التقرير', 'Reporting Period') + '<strong class="mono">' + I.escHtml(r.reportingPeriod) + '</strong></div>' +
+        '<div class="evidence-kv">' + I.bi('نطاق التحليل', 'Analysis Scope') + '<strong>' + I.escHtml(r.analysisMode) + '</strong></div>' +
+        '<div class="evidence-kv">' + I.bi('أُعد بواسطة', 'Generated By') + '<strong>' + I.escHtml(r.generatedBy) + '</strong></div>' +
+        '<div class="evidence-kv">' + I.bi('أرشيف Drive', 'Drive Archive ID') + '<strong class="mono">' + I.escHtml(r.driveFileId || '—') + '</strong></div>' +
+      '</div>' +
+
+      '<div style="margin:12px 0;font-size:12.5px;"><strong>' + I.bi('المصادر المستخدمة:', 'Data Sources:') + '</strong> ' +
+        (r.dataSources.length ? r.dataSources.map(I.escHtml).join(' | ') : I.t('awaitingDataDual')) +
+      '</div>' +
+
+      (r.dataLimitations.length
+        ? '<div class="coverage-bar mode-partial" style="margin-bottom:12px;"><div><strong>' + I.bi('حدود وقيود البيانات:', 'Data Limitations:') + '</strong> ' + r.dataLimitations.map(I.escHtml).join(' • ') + '</div></div>'
+        : '') +
+
+      '<h4 style="margin:12px 0 8px;">' + I.bi('جدول البيانات والأدلة التفصيلية', 'Detailed Analytical Evidence Table') + ' (' + r.tableRows.length + ')</h4>' +
+      '<div class="table-wrap" style="max-height:300px;overflow-y:auto;">' +
+        (r.tableRows.length > 0
+          ? '<table class="data-table"><thead><tr>' + r.tableHeaders.map(function(h) { return '<th>' + I.escHtml(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+            r.tableRows.slice(0, 100).map(function(row) {
+              return '<tr>' + row.map(function(c) { return '<td>' + I.escHtml(c) + '</td>'; }).join('') + '</tr>';
+            }).join('') + '</tbody></table>'
+          : '<div class="empty-state">' + I.t('awaitingDataDual') + '</div>') +
+      '</div>' +
+
+      (r.recommendedActions.length
+        ? '<div style="margin-top:14px;"><h4>' + I.bi('التوصيات وإجراءات التحقق', 'Recommended Actions') + '</h4><ul>' +
+          r.recommendedActions.map(function(a) { return '<li>' + I.escHtml(a) + '</li>'; }).join('') + '</ul></div>'
+        : '') +
+    '</div>';
+  }
+
+  render();
+};

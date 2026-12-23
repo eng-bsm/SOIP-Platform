@@ -1,0 +1,26 @@
+# Secrets & local credentials (NEVER commit)
+.env
+.env.*
+*.key
+*.pem
+secrets.json
+.clasp.json
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build & temporary artifacts
+dist/
+build-gas/
+*.log
+node_modules/
+cloud-run/node_modules/
+
+# Uploaded real company data (prohibited in source control)
+data-real/
+uploads/
+*.xlsx
+!synthetic-data/**/*.xlsx

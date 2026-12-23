@@ -1,0 +1,7 @@
+Work Order,Equipment Number,Plate Number,Maintenance Date,Maintenance Type,Failure Category,Failure Description,Maintenance Status,Cost
+WO-2026-401,EQ-1007,SYN-1007,2026-10-02,CORRECTIVE,FUEL_SYSTEM,Fuel injector pressure drop and rough idle,COMPLETED,1850
+WO-2026-402,EQ-1007,SYN-1007,2026-10-14,CORRECTIVE,FUEL_SYSTEM,Recurring fuel pump delivery fault,COMPLETED,2400
+WO-2026-403,EQ-1007,SYN-1007,2026-10-26,EMERGENCY,FUEL_SYSTEM,Fuel injector and regulator failure repeat,OPEN,3100
+WO-2026-404,EQ-1003,SYN-1003,2026-10-10,PREVENTIVE,BRAKES,Scheduled 50k brake pad service,COMPLETED,650
+WO-2026-405,EQ-1009,SYN-1009,2026-10-18,CORRECTIVE,ELECTRICAL,Battery voltage drop affecting telemetry unit,IN_PROGRESS,920
+WO-2026-406,EQ-1011,SYN-1011,2026-10-20,PREVENTIVE,TIRES,Routine tire rotation and balancing,COMPLETED,420
