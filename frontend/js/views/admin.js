@@ -20,11 +20,51 @@ window.SOIP_VIEWS.admin = async function(container) {
     try {
       if (activeTab === 'config') {
         const cfg = await window.SOIP_API.call('admin.getConfig', {});
+        const isBrowserMode = !window.SOIP_API.isGasProduction();
+        const hasSessionKey = Boolean(window.SOIP_API.getSessionGeminiKey && window.SOIP_API.getSessionGeminiKey());
+        const sessionModel = window.SOIP_API.getSessionGeminiModel ? window.SOIP_API.getSessionGeminiModel() : 'gemini-2.5-flash';
+
+        const sessionGeminiCard = isBrowserMode
+          ? '<div class="panel" style="border-color:#b3d9ff;">' +
+              '<div class="panel-header" style="background:linear-gradient(180deg,#ffffff 0%,#f0f7ff 100%);">' +
+                '<div>' +
+                  '<div class="panel-title">⚡ ' + I.bi('ربط Gemini AI المباشر للجلسة الحالية (آمن — لا يُحفظ في GitHub)', 'Live Session Gemini AI Connector (Secure — Browser Session Only)') + '</div>' +
+                  '<div class="panel-subtitle">' + I.bi('يُحفظ المفتاح في ذاكرة الجلسة المؤقتة (sessionStorage) فقط ويُحذف فور إغلاق المتصفح. لا يُرسل إلا ملخصات الأدلة المعتمدة.', 'Stored strictly in temporary browser sessionStorage (cleared on tab close). Sends only minimized verified evidence.') + '</div>' +
+                '</div>' +
+                '<span class="badge ' + (hasSessionKey ? 'badge-success' : 'badge-neutral') + '">' +
+                  (hasSessionKey ? I.bi('✓ متصل للجلسة (' + sessionModel + ')', '✓ Connected (' + sessionModel + ')') : I.bi('○ غير مربوط بعد', '○ Not Connected')) +
+                '</span>' +
+              '</div>' +
+              '<div class="panel-body">' +
+                '<div style="display:grid;grid-template-columns:1fr 200px;gap:10px;align-items:end;margin-bottom:10px;">' +
+                  '<label style="font-size:12.5px;"><strong>' + I.bi('مفتاح Gemini API (احصل عليه من Google AI Studio)', 'Gemini API Key (from Google AI Studio)') + '</strong>' +
+                    '<input id="session-gemini-key" type="password" class="input mono" style="width:100%;margin-top:4px;" placeholder="AIzaSy..." value="' + I.escHtml(window.SOIP_API.getSessionGeminiKey()) + '" />' +
+                  '</label>' +
+                  '<label style="font-size:12.5px;"><strong>' + I.bi('النموذج', 'Model') + '</strong>' +
+                    '<select id="session-gemini-model" class="select" style="width:100%;margin-top:4px;">' +
+                      '<option value="gemini-2.5-flash"' + (sessionModel === 'gemini-2.5-flash' ? ' selected' : '') + '>gemini-2.5-flash (سريع)</option>' +
+                      '<option value="gemini-2.5-pro"' + (sessionModel === 'gemini-2.5-pro' ? ' selected' : '') + '>gemini-2.5-pro (تحليل عميق)</option>' +
+                      '<option value="gemini-2.0-flash"' + (sessionModel === 'gemini-2.0-flash' ? ' selected' : '') + '>gemini-2.0-flash</option>' +
+                    '</select>' +
+                  '</label>' +
+                '</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                  '<button class="btn btn-primary" id="btn-save-session-gemini">' + I.bi('حفظ وتفعيل للجلسة', 'Save & Enable for Session') + '</button>' +
+                  '<button class="btn" id="btn-test-session-gemini">' + I.bi('اختبار الاتصال الآن', 'Test Connection') + '</button>' +
+                  (hasSessionKey ? '<button class="btn btn-danger" id="btn-clear-session-gemini">' + I.bi('مسح المفتاح', 'Clear Key') + '</button>' : '') +
+                  '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:12px;color:#0066CC;font-weight:700;margin-inline-start:auto;">' + I.bi('إنشاء مفتاح مجاني من Google AI Studio ↗', 'Get API Key from Google AI Studio ↗') + '</a>' +
+                '</div>' +
+                '<div id="session-gemini-status" style="margin-top:8px;font-size:12px;"></div>' +
+              '</div>' +
+            '</div>'
+          : '';
+
         tabContent =
+          sessionGeminiCard +
           '<div class="grid-2">' +
             '<div class="panel"><div class="panel-header"><div class="panel-title">' + I.bi('إعدادات Gemini API والحوكمة السحابية', 'Gemini AI & Governance Configuration') + '</div></div><div class="panel-body">' +
               '<div class="evidence-grid">' +
-                '<div class="evidence-kv">Gemini API Key<strong>' + (cfg.geminiConfigured ? '✓ Configured (Server ScriptProperties)' : '○ Not Configured (Server-Side Only)') + '</strong></div>' +
+                '<div class="evidence-kv">Gemini API Key<strong>' + (hasSessionKey ? '✓ Active (Browser Session)' : (cfg.geminiConfigured ? '✓ Configured (Server ScriptProperties)' : '○ Not Configured')) + '</strong></div>' +
                 '<div class="evidence-kv">' + I.bi('وضع البيئة', 'Environment Mode') + '<strong class="mono">' + I.escHtml(cfg.environmentMode) + '</strong></div>' +
               '</div>' +
               '<div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">' +
@@ -139,6 +179,41 @@ window.SOIP_VIEWS.admin = async function(container) {
     container.querySelectorAll('.tab-btn').forEach(function(b) {
       b.onclick = function() { activeTab = b.dataset.tab; load(); };
     });
+
+    const saveSessionGeminiBtn = document.getElementById('btn-save-session-gemini');
+    if (saveSessionGeminiBtn) saveSessionGeminiBtn.onclick = function() {
+      const k = document.getElementById('session-gemini-key').value.trim();
+      const m = document.getElementById('session-gemini-model').value;
+      window.SOIP_API.setSessionGeminiKey(k, m);
+      S.toast(k
+        ? I.bi('تم تفعيل Gemini Live للجلسة الحالية بنجاح (' + m + ').', 'Gemini Live enabled for current session (' + m + ').')
+        : I.bi('تم مسح مفتاح الجلسة.', 'Session key cleared.'));
+      load();
+    };
+    const testSessionGeminiBtn = document.getElementById('btn-test-session-gemini');
+    if (testSessionGeminiBtn) testSessionGeminiBtn.onclick = async function() {
+      const st = document.getElementById('session-gemini-status');
+      const k = document.getElementById('session-gemini-key').value.trim();
+      const m = document.getElementById('session-gemini-model').value;
+      st.style.color = '#0066CC';
+      st.textContent = I.bi('جارٍ اختبار الاتصال المباشر مع Gemini API...', 'Testing live connection to Gemini API...');
+      try {
+        await window.SOIP_API.testSessionGeminiKey(k, m);
+        window.SOIP_API.setSessionGeminiKey(k, m);
+        st.style.color = '#047857';
+        st.textContent = I.bi('✓ نجح الاتصال المباشر! Gemini Live جاهز الآن في مساحة المحلل الذكي (' + m + ').', '✓ Connected! Gemini Live is ready in AI Analyst Workspace (' + m + ').');
+        S.toast(I.bi('تم الاتصال بـ Gemini API بنجاح!', 'Connected to Gemini API!'));
+      } catch (err) {
+        st.style.color = '#B91C1C';
+        st.textContent = I.bi('فشل الاتصال: ', 'Connection failed: ') + (err.message || err);
+      }
+    };
+    const clearSessionGeminiBtn = document.getElementById('btn-clear-session-gemini');
+    if (clearSessionGeminiBtn) clearSessionGeminiBtn.onclick = function() {
+      window.SOIP_API.clearSessionGeminiKey();
+      S.toast(I.bi('تم مسح مفتاح Gemini من الجلسة.', 'Session Gemini key cleared.'));
+      load();
+    };
 
     const saveCfgBtn = document.getElementById('btn-save-cfg');
     if (saveCfgBtn) saveCfgBtn.onclick = async function() {

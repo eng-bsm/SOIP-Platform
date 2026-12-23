@@ -37,6 +37,10 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
       ];
 
   function render() {
+    const isBrowserMode = !window.SOIP_API.isGasProduction();
+    const hasSessionKey = Boolean(window.SOIP_API.getSessionGeminiKey && window.SOIP_API.getSessionGeminiKey());
+    const activeModel = window.SOIP_API.getSessionGeminiModel ? window.SOIP_API.getSessionGeminiModel() : 'gemini-2.5-flash';
+
     container.innerHTML =
       '<div class="ai-chat-layout">' +
         // Left: 6 Specialist Analytical Roles
@@ -46,8 +50,8 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
             ROLES.map(function(r) {
               const active = S.state.selectedAiRole === r.id ? ' active' : '';
               return '<button class="role-card' + active + '" data-role="' + r.id + '">' +
-                '<div style="font-weight:700;font-size:13px;color:#0B1F3A;">' + I.escHtml(I.bi(r.ar, r.en)) + '</div>' +
-                '<div style="font-size:11.5px;color:#64748B;">' + I.escHtml(I.bi(r.descAr, r.descEn)) + '</div>' +
+                '<div style="font-weight:700;font-size:13px;color:#001F5E;">' + I.escHtml(I.bi(r.ar, r.en)) + '</div>' +
+                '<div style="font-size:11.5px;color:#66799E;">' + I.escHtml(I.bi(r.descAr, r.descEn)) + '</div>' +
               '</button>';
             }).join('') +
           '</div>' +
@@ -60,8 +64,31 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
               '<div class="panel-title">' + I.bi('مساحة المحلل الذكي المدعوم بالأدلة (Gemini Layer D)', 'Evidence-Grounded AI Analyst Workspace (Gemini Layer D)') + '</div>' +
               '<div class="panel-subtitle">' + I.bi('يسترجع المحلل ملخصات وأدلة معتمدة فقط — لا يرسل ملفات Excel كاملة ولا يختلق أرقاماً.', 'Retrieves minimized verified analytical evidence only — never sends raw workbooks or fabricates figures.') + '</div>' +
             '</div>' +
+            (isBrowserMode
+              ? '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                  '<span class="badge ' + (hasSessionKey ? 'badge-success' : 'badge-neutral') + '">' +
+                    (hasSessionKey ? '✓ Gemini Live (' + I.escHtml(activeModel) + ')' : I.bi('وضع الأدلة الحتمي', 'Deterministic Mode')) +
+                  '</span>' +
+                  '<button class="btn btn-sm" id="ai-toggle-key-bar">' + (hasSessionKey ? I.bi('إعدادات المفتاح', 'Key Settings') : I.bi('⚡ ربط مفتاح Gemini', '⚡ Connect Gemini Key')) + '</button>' +
+                '</div>'
+              : '') +
           '</div>' +
           '<div class="panel-body">' +
+            (isBrowserMode
+              ? '<div id="ai-quick-key-bar" style="display:none;background:#f0f7ff;border:1px solid #b3d9ff;border-radius:14px;padding:12px 14px;margin-bottom:14px;">' +
+                  '<div style="font-size:12px;color:#001F5E;font-weight:700;margin-bottom:6px;">' + I.bi('أدخل مفتاح Gemini API لتفعيل التحليل الذكي الحي في هذه الجلسة (آمن في متصفحك فقط):', 'Enter your Gemini API Key for live AI analysis in this browser session (never stored on GitHub):') + '</div>' +
+                  '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+                    '<input id="ai-quick-key-input" type="password" class="input mono" style="flex:1;min-width:200px;" placeholder="AIzaSy..." value="' + I.escHtml(window.SOIP_API.getSessionGeminiKey()) + '" />' +
+                    '<select id="ai-quick-model" class="select select-compact">' +
+                      '<option value="gemini-2.5-flash"' + (activeModel === 'gemini-2.5-flash' ? ' selected' : '') + '>gemini-2.5-flash</option>' +
+                      '<option value="gemini-2.5-pro"' + (activeModel === 'gemini-2.5-pro' ? ' selected' : '') + '>gemini-2.5-pro</option>' +
+                    '</select>' +
+                    '<button class="btn btn-sm btn-primary" id="ai-quick-save-key">' + I.bi('تفعيل الآن', 'Enable Now') + '</button>' +
+                    (hasSessionKey ? '<button class="btn btn-sm btn-danger" id="ai-quick-clear-key">' + I.bi('فصل', 'Disconnect') + '</button>' : '') +
+                    '<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="font-size:11.5px;color:#0066CC;font-weight:700;">' + I.bi('احصل على مفتاح ↗', 'Get Key ↗') + '</a>' +
+                  '</div>' +
+                '</div>'
+              : '') +
             '<div class="chip-row">' +
               SAMPLE_PROMPTS.map(function(p) {
                 return '<button class="prompt-chip" data-prompt="' + I.escHtml(p) + '">' + I.escHtml(p) + '</button>';
@@ -102,6 +129,42 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
     const inputEl = document.getElementById('ai-question-input');
     document.getElementById('ai-send-btn').onclick = function() { submitQuestion(inputEl.value); };
     inputEl.onkeydown = function(e) { if (e.key === 'Enter') submitQuestion(inputEl.value); };
+
+    const toggleKeyBtn = document.getElementById('ai-toggle-key-bar');
+    if (toggleKeyBtn) {
+      toggleKeyBtn.onclick = function() {
+        const bar = document.getElementById('ai-quick-key-bar');
+        bar.style.display = bar.style.display === 'none' ? 'block' : 'none';
+      };
+    }
+    const quickSave = document.getElementById('ai-quick-save-key');
+    if (quickSave) {
+      quickSave.onclick = async function() {
+        const k = document.getElementById('ai-quick-key-input').value.trim();
+        const m = document.getElementById('ai-quick-model').value;
+        if (!k) { S.toast(I.bi('أدخل مفتاح Gemini API أولاً', 'Please enter a Gemini API key first'), 'warn'); return; }
+        quickSave.disabled = true;
+        quickSave.textContent = I.bi('جارٍ التحقق...', 'Verifying...');
+        try {
+          await window.SOIP_API.testSessionGeminiKey(k, m);
+          window.SOIP_API.setSessionGeminiKey(k, m);
+          S.toast(I.bi('✓ تم ربط Gemini Live بنجاح (' + m + ')!', '✓ Gemini Live connected (' + m + ')!'));
+          render();
+        } catch (err) {
+          S.toast(I.bi('تعذر التحقق من المفتاح: ', 'Key verification failed: ') + (err.message || err), 'error');
+          quickSave.disabled = false;
+          quickSave.textContent = I.bi('تفعيل الآن', 'Enable Now');
+        }
+      };
+    }
+    const quickClear = document.getElementById('ai-quick-clear-key');
+    if (quickClear) {
+      quickClear.onclick = function() {
+        window.SOIP_API.clearSessionGeminiKey();
+        S.toast(I.bi('تم فصل مفتاح Gemini عن الجلسة.', 'Disconnected Gemini session key.'));
+        render();
+      };
+    }
   }
 
   function renderTurn(turn) {
