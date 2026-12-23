@@ -192,10 +192,13 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
 
       '<div class="ai-section"><h4>3. ' + I.bi('الأدلة الداعمة ومراجع السجلات', 'Supporting Evidence & Record References') + '</h4>' +
         (r.supportingEvidence && r.supportingEvidence.length
-          ? '<table class="data-table"><thead><tr><th>Ref</th><th>Metric</th><th>Detail</th></tr></thead><tbody>' +
-            r.supportingEvidence.map(function(ev) {
-              return '<tr><td class="mono"><strong>' + I.escHtml(ev.ref) + '</strong></td><td class="mono">' + I.escHtml(ev.metric) + '</td><td>' + I.escHtml(ev.detail) + '</td></tr>';
-            }).join('') + '</tbody></table>'
+          ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>' + I.bi('المرجع', 'Ref') + '</th><th>' + I.bi('المؤشر / العدد', 'Metric') + '</th><th>' + I.bi('التفاصيل', 'Detail') + '</th></tr></thead><tbody>' +
+            r.supportingEvidence.map(function(ev, idx) {
+              if (ev && typeof ev === 'object') {
+                return '<tr><td class="mono"><strong>' + I.escHtml(ev.ref || ('EV-' + (idx + 1))) + '</strong></td><td class="mono">' + I.escHtml(ev.metric || '—') + '</td><td>' + I.escHtml(ev.detail || '') + '</td></tr>';
+              }
+              return '<tr><td class="mono"><strong>EV-' + (idx + 1) + '</strong></td><td class="mono">—</td><td>' + I.escHtml(String(ev || '')) + '</td></tr>';
+            }).join('') + '</tbody></table></div>'
           : '<p style="margin:0;color:#64748B;">—</p>') +
       '</div>' +
 
@@ -213,7 +216,9 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
           (r.dataLimitations && r.dataLimitations.length ? '<ul>' + r.dataLimitations.map(function(x) { return '<li>' + I.escHtml(x) + '</li>'; }).join('') + '</ul>' : '<p>—</p>') +
         '</div>' +
         '<div class="ai-section" style="margin-top:0;"><h4>7. ' + I.bi('تقييم الثقة التحليلية', 'Confidence Assessment') + '</h4>' +
-          '<div style="font-size:13px;"><strong>' + I.escHtml(r.confidenceAssessment.level) + ' (' + I.escHtml(r.confidenceAssessment.score) + '%)</strong> — ' + I.escHtml(r.confidenceAssessment.rationale) + '</div>' +
+          '<div style="font-size:13px;">' + (r.confidenceAssessment && typeof r.confidenceAssessment === 'object'
+            ? '<strong>' + I.escHtml(r.confidenceAssessment.level) + ' (' + I.escHtml(r.confidenceAssessment.score) + '%)</strong> — ' + I.escHtml(r.confidenceAssessment.rationale)
+            : I.escHtml(String(r.confidenceAssessment || '—'))) + '</div>' +
         '</div>' +
       '</div>' +
     '</div>';

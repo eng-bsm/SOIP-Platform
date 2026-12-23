@@ -37,26 +37,44 @@ window.SOIP_API = (function() {
     } catch (e) {}
   }
 
-  async function callLiveGeminiFromBrowser(apiKey, model, question, lang, baseResult) {
+  async function callLiveGeminiFromBrowser(apiKey, model, question, lang, baseResult, period) {
     const isAr = lang !== 'en';
     const roleName = isAr ? baseResult.role.name_ar : baseResult.role.name_en;
     const baseResp = baseResult.response || {};
+
+    // Pull full validated KPIs & rule-by-rule anomaly counts so Gemini can accurately summarize all counts & categories!
+    let execSummary = null;
+    try {
+      const sumRes = window.soipApiDispatch({
+        action: 'analytics.getExecutiveSummary',
+        payload: { period: period || null },
+        meta: { lang: lang }
+      });
+      if (sumRes && sumRes.ok) execSummary = sumRes.data;
+    } catch (e) {}
+
     const evidencePacket = {
       role: roleName,
-      executiveSummaryFacts: baseResp.executiveSummary || '',
-      verifiedFindings: baseResp.keyFindings || [],
-      supportingEvidence: (baseResp.supportingEvidence || []).slice(0, 14),
+      coveragePeriod: execSummary ? execSummary.coveragePeriod : null,
+      analysisMode: execSummary ? execSummary.analysisMode : null,
+      kpis: execSummary ? execSummary.kpis : null,
+      anomalyCountsByRule: execSummary ? execSummary.anomalyByRule : null,
+      anomalyCountsBySeverity: execSummary ? execSummary.anomalyBySeverity : null,
+      topZones: execSummary && execSummary.geographicDistribution ? execSummary.geographicDistribution.slice(0, 6) : [],
+      topVerifiedFindings: baseResp.keyFindings || [],
+      sampleEvidenceRecords: (baseResp.supportingEvidence || []).slice(0, 12),
       dataLimitations: baseResp.dataLimitations || []
     };
 
     const systemPrompt =
       'You are the "' + roleName + '" inside Saudi Energy Smart Fleet Intelligence Center (مركز التحليل الذكي للأسطول).\n' +
       'STRICT GOVERNANCE RULES:\n' +
-      '1. Answer ONLY in ' + (isAr ? 'clear, executive Saudi/Modern Standard Arabic' : 'concise executive English') + '.\n' +
-      '2. Base EVERY number, vehicle ID, and finding STRICTLY on the verified evidence packet below. NEVER invent figures or vehicles.\n' +
-      '3. Maintain neutral, non-accusatory language: NEVER conclude theft or fraud automatically; separate verified facts from hypotheses.\n' +
-      '4. Return VALID JSON ONLY matching this exact schema:\n' +
-      '{"executiveSummary":"string","keyFindings":["string"],"supportingEvidence":["string"],"possibleExplanations":["string"],"dataLimitations":["string"],"recommendedActions":["string"],"confidenceAssessment":"string"}';
+      '1. Answer ONLY in ' + (isAr ? 'clear, executive Arabic (العربية الفصحى التنفيذية)' : 'concise executive English') + '.\n' +
+      '2. Base EVERY number, rule count, vehicle ID, and finding STRICTLY on the verified evidence packet below. NEVER invent figures or vehicles.\n' +
+      '3. Directly answer the user\'s exact question! If they ask for anomaly counts/summary, list the exact counts from anomalyCountsByRule and anomalyCountsBySeverity clearly.\n' +
+      '4. Maintain neutral, non-accusatory language: NEVER conclude theft or fraud automatically; separate verified facts from hypotheses.\n' +
+      '5. Return VALID JSON ONLY matching this EXACT schema:\n' +
+      '{"executiveSummary":"string","keyFindings":["string"],"supportingEvidence":[{"ref":"Rule or Vehicle ID","metric":"Exact count or metric","detail":"Concise verified evidence detail"}],"possibleExplanations":["string"],"dataLimitations":["string"],"recommendedActions":["string"],"confidenceAssessment":{"level":"HIGH","score":90,"rationale":"string"}}';
 
     const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
     const res = await fetch(url, {
@@ -70,8 +88,8 @@ window.SOIP_API = (function() {
           }]
         }],
         generationConfig: {
-          temperature: 0.25,
-          maxOutputTokens: 2048,
+          temperature: 0.2,
+          maxOutputTokens: 2500,
           responseMimeType: 'application/json'
         }
       })
@@ -97,14 +115,41 @@ window.SOIP_API = (function() {
       throw new Error('Empty structured response from Gemini');
     }
 
+    // Normalize supportingEvidence to guaranteed [{ ref, metric, detail }] objects
+    let normEvidence = baseResp.supportingEvidence || [];
+    if (Array.isArray(parsed.supportingEvidence) && parsed.supportingEvidence.length > 0) {
+      normEvidence = parsed.supportingEvidence.map(function(item, idx) {
+        if (item && typeof item === 'object') {
+          return {
+            ref: String(item.ref || item.id || item.code || ('EV-' + (idx + 1))),
+            metric: String(item.metric || item.value || item.count || '—'),
+            detail: String(item.detail || item.description || item.summary || '')
+          };
+        }
+        return { ref: 'EV-' + (idx + 1), metric: '—', detail: String(item || '') };
+      });
+    }
+
+    // Normalize confidenceAssessment to guaranteed { level, score, rationale } object
+    let normConf = baseResp.confidenceAssessment || { level: 'HIGH', score: 88, rationale: '' };
+    if (parsed.confidenceAssessment && typeof parsed.confidenceAssessment === 'object') {
+      normConf = {
+        level: String(parsed.confidenceAssessment.level || normConf.level || 'HIGH'),
+        score: Number(parsed.confidenceAssessment.score || normConf.score || 88),
+        rationale: String(parsed.confidenceAssessment.rationale || normConf.rationale || '')
+      };
+    } else if (typeof parsed.confidenceAssessment === 'string' && parsed.confidenceAssessment.trim()) {
+      normConf = { level: normConf.level || 'HIGH', score: normConf.score || 88, rationale: parsed.confidenceAssessment.trim() };
+    }
+
     return {
       executiveSummary: String(parsed.executiveSummary || baseResp.executiveSummary || ''),
       keyFindings: Array.isArray(parsed.keyFindings) && parsed.keyFindings.length ? parsed.keyFindings : (baseResp.keyFindings || []),
-      supportingEvidence: Array.isArray(parsed.supportingEvidence) && parsed.supportingEvidence.length ? parsed.supportingEvidence : (baseResp.supportingEvidence || []),
+      supportingEvidence: normEvidence,
       possibleExplanations: Array.isArray(parsed.possibleExplanations) && parsed.possibleExplanations.length ? parsed.possibleExplanations : (baseResp.possibleExplanations || []),
       dataLimitations: Array.isArray(parsed.dataLimitations) && parsed.dataLimitations.length ? parsed.dataLimitations : (baseResp.dataLimitations || []),
       recommendedActions: Array.isArray(parsed.recommendedActions) && parsed.recommendedActions.length ? parsed.recommendedActions : (baseResp.recommendedActions || []),
-      confidenceAssessment: String(parsed.confidenceAssessment || baseResp.confidenceAssessment || '')
+      confidenceAssessment: normConf
     };
   }
 
@@ -219,7 +264,8 @@ window.SOIP_API = (function() {
               model,
               (payload && payload.question) || '',
               (payload && payload.lang) || envelope.meta.lang,
-              resp.data
+              resp.data,
+              payload && payload.period
             );
             resp.data.mode = 'GEMINI_LIVE';
             resp.data.model = model;
