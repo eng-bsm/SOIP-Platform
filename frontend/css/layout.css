@@ -333,6 +333,14 @@ html[dir="rtl"] .nav-item.active {
   align-items: start;
 }
 
+.grid-2 > *,
+.grid-3 > *,
+.kpi-grid > *,
+.grid-sidebar-split > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 1320px) {
   .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

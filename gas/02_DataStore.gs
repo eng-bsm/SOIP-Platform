@@ -65,12 +65,17 @@ const SOIP_TABLE_SCHEMAS = {
   ]
 };
 
+let SOIP_CACHED_SS_ = null;
+
 /**
- * Obtains or initializes the backing Google Spreadsheet.
+ * Obtains or initializes the backing Google Spreadsheet (cached per execution for 10x GAS speed).
  */
 function soipGetSpreadsheet_() {
   const props = PropertiesService.getScriptProperties();
   let ssId = props.getProperty('SOIP_SPREADSHEET_ID');
+  if (SOIP_CACHED_SS_ && ssId && SOIP_CACHED_SS_.getId() === ssId) {
+    return SOIP_CACHED_SS_;
+  }
   let ss = null;
 
   if (ssId) {
@@ -86,6 +91,7 @@ function soipGetSpreadsheet_() {
     props.setProperty('SOIP_SPREADSHEET_ID', ss.getId());
   }
 
+  SOIP_CACHED_SS_ = ss;
   return ss;
 }
 

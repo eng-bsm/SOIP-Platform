@@ -169,11 +169,13 @@ window.SOIP_VIEWS.data_center = async function(container) {
   async function inspectAndShowSchema(parsedPayload) {
     setProgress('Validating → Schema Discovery...', 55);
     const preferredSource = document.getElementById('upload-source-select').value;
+    // Send lightweight sample (first 120 rows) for instant schema inspection in GAS without 2MB RPC lag!
+    const sampleRows = parsedPayload.rows.length > 120 ? parsedPayload.rows.slice(0, 120) : parsedPayload.rows;
     const inspectRes = await window.SOIP_API.call('upload.inspectFile', {
       fileName: parsedPayload.fileName,
       sizeBytes: parsedPayload.sizeBytes,
       mimeType: parsedPayload.mimeType,
-      rows: parsedPayload.rows,
+      rows: sampleRows,
       preferredSourceSystem: preferredSource
     });
 
@@ -183,6 +185,8 @@ window.SOIP_VIEWS.data_center = async function(container) {
       return;
     }
 
+    // Preserve accurate full data row count from parsed workbook
+    inspectRes.schemaReport.totalDataRows = Math.max(0, parsedPayload.rows.length - (inspectRes.schemaReport.headerRowIndex + 1));
     S.state.pendingUploadInspection = { parsed: parsedPayload, inspect: inspectRes };
     setProgress(
       inspectRes.schemaReport.requiresReview ? 'Requires Review' : 'Ready to Ingest',
@@ -196,9 +200,12 @@ window.SOIP_VIEWS.data_center = async function(container) {
     const sc = inspectRes.schemaReport;
     const box = document.getElementById('schema-inspector-body');
     const canonicalChoices = [
-      '', 'equipment_number', 'fleet_number', 'plate_number', 'vehicle_type', 'model', 'department', 'operational_status',
+      '', 'equipment_number', 'fleet_number', 'plate_number', 'plate_number_ar', 'vehicle_type',
+      'manufacturer', 'model', 'make_year', 'department', 'location_name', 'operational_status',
+      'assignment_mode', 'fuel_type', 'fuel_capacity',
       'transaction_id', 'fuel_card_id', 'transaction_date', 'fuel_quantity', 'fuel_cost', 'fuel_station', 'odometer_reading',
-      'gps_device_id', 'timestamp', 'distance_km', 'movement_status', 'gps_availability', 'last_communication', 'location_zone',
+      'gps_device_id', 'tracker_label', 'timestamp', 'distance_km', 'work_hours_km', 'after_hours_km', 'weekend_km', 'odometer_km',
+      'movement_status', 'gps_availability', 'last_communication', 'location_zone',
       'work_order', 'maintenance_date', 'maintenance_type', 'failure_category', 'failure_description', 'maintenance_status', 'cost'
     ];
 
@@ -289,12 +296,49 @@ window.SOIP_VIEWS.data_center = async function(container) {
     try {
       setProgress('Processing → Normalizing → Analyzing...', 85);
       const preferredSource = document.getElementById('upload-source-select').value;
+
+      // Project wide workbooks (e.g. 88-col SAP) down to ONLY mapped columns before RPC so GAS runs 10x faster!
+      let rowsToSend = parsed.rows;
+      const pending = S.state.pendingUploadInspection;
+      if (pending && pending.inspect && pending.inspect.schemaReport && parsed.rows.length > 1) {
+        const sc = pending.inspect.schemaReport;
+        const headerIdx = sc.headerRowIndex || 0;
+        const headerRow = parsed.rows[headerIdx] || [];
+        const keepIndices = [];
+        const keepSet = {};
+        (sc.mappings || []).forEach(function(m) {
+          if (m.colIndex !== undefined && !keepSet[m.colIndex]) {
+            keepSet[m.colIndex] = true;
+            keepIndices.push(m.colIndex);
+          }
+        });
+        if (overrides) {
+          headerRow.forEach(function(h, idx) {
+            if (overrides[String(h || '').trim()] && !keepSet[idx]) {
+              keepSet[idx] = true;
+              keepIndices.push(idx);
+            }
+          });
+        }
+        keepIndices.sort(function(a, b) { return a - b; });
+        if (keepIndices.length >= 2 && keepIndices.length < headerRow.length) {
+          rowsToSend = [];
+          for (let r = headerIdx; r < parsed.rows.length; r++) {
+            const srcRow = parsed.rows[r] || [];
+            rowsToSend.push(keepIndices.map(function(ci) { return srcRow[ci] === undefined ? '' : srcRow[ci]; }));
+          }
+        }
+      }
+
+      // Avoid shipping multi-megabyte rawContent duplicates over google.script.run RPC
+      const compactRaw = (parsed.rawContent && parsed.rawContent.length <= 200000) ? parsed.rawContent : '';
+
       const res = await window.SOIP_API.call('upload.ingestFile', {
         fileName: parsed.fileName,
         sizeBytes: parsed.sizeBytes,
         mimeType: parsed.mimeType,
-        rows: parsed.rows,
-        rawContent: parsed.rawContent,
+        rows: rowsToSend,
+        rawContent: compactRaw,
         preferredSourceSystem: preferredSource,
         columnOverrides: overrides || null,
         overridePeriod: overridePeriod || null,

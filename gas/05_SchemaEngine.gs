@@ -104,8 +104,10 @@ function soipDiscoverSchema_(rawMatrix, fileName, preferredSourceSystem, userOve
   const sourceSystemCode = adapter ? adapter.source_system : 'UNKNOWN';
   const periodInfo = soipDetectReportingPeriod_(dataRows, mappings, fileName, sourceSystemCode);
 
-  // Detect data quality issues (missing values, duplicates, format inconsistencies, prompt injection)
-  const qualityReport = soipEvaluateDataQuality_(dataRows, rawHeaders, columnProfiles, missingRequiredFields);
+  // Detect data quality issues (focus missingness checks on mapped operational columns, ignoring unused ERP fields)
+  const mappedColSet = {};
+  mappings.forEach(function(m) { mappedColSet[m.colIndex] = true; });
+  const qualityReport = soipEvaluateDataQuality_(dataRows, rawHeaders, columnProfiles, missingRequiredFields, mappedColSet);
 
   const avgConfidence = mappedCount > 0 ? Number((confidenceSum / mappedCount).toFixed(2)) : 0;
   const periodBlocking = periodInfo.period === 'UNKNOWN' && sourceSystemCode !== 'SAP_FLEET';
@@ -406,7 +408,7 @@ function soipDetectReportingPeriod_(dataRows, mappings, fileName, sourceSystem) 
 /**
  * Evaluates data quality score (0-100), duplicates, missingness, format inconsistencies, and security threats.
  */
-function soipEvaluateDataQuality_(dataRows, rawHeaders, columnProfiles, missingRequiredFields) {
+function soipEvaluateDataQuality_(dataRows, rawHeaders, columnProfiles, missingRequiredFields, mappedColSet) {
   let score = 100;
   const issues = [];
   const securityFlags = [];
@@ -421,13 +423,15 @@ function soipEvaluateDataQuality_(dataRows, rawHeaders, columnProfiles, missingR
     });
   }
 
-  // Check column missingness & formatting (capped so wide 80+ col ERP exports with optional blanks aren't penalized to 0)
+  // Check missingness & formatting ONLY on mapped analytical columns (ignores unused optional ERP fields like Oil Type / Warranty)
   let missingPenalty = 0;
   let mixedPenalty = 0;
+  const hasMappedSet = mappedColSet && Object.keys(mappedColSet).length > 0;
   columnProfiles.forEach(function(col) {
-    if (col.missingRate > 20) {
-      missingPenalty = Math.min(24, missingPenalty + 3);
-      if (issues.length < 18) {
+    if (hasMappedSet && !mappedColSet[col.colIndex]) return;
+    if (col.missingRate > 25) {
+      missingPenalty = Math.min(20, missingPenalty + 4);
+      if (issues.length < 6) {
         issues.push({
           severity: 'MEDIUM',
           code: 'DQ_MISSING_VALUES',
@@ -437,8 +441,8 @@ function soipEvaluateDataQuality_(dataRows, rawHeaders, columnProfiles, missingR
       }
     }
     if (col.mixedFormat) {
-      mixedPenalty = Math.min(15, mixedPenalty + 5);
-      if (issues.length < 22) {
+      mixedPenalty = Math.min(12, mixedPenalty + 4);
+      if (issues.length < 8) {
         issues.push({
           severity: 'MEDIUM',
           code: 'DQ_FORMAT_INCONSISTENCY',
