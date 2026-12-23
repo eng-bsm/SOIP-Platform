@@ -21,19 +21,19 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
 
   const SAMPLE_PROMPTS = I.getLang() === 'ar'
     ? [
-        'حلل جميع التقارير وابحث عن أي شيء غير منطقي.',
-        'ما أبرز التناقضات بين الوقود وحركة المركبات؟',
-        'ما الحالات التي تستحق التحقيق؟',
-        'هل توجد مركبات تستهلك وقودًا أكثر من المركبات المشابهة؟',
-        'ما الأنماط الجديدة التي اكتشفتها؟',
-        'قارن أداء الأسطول خلال الفترات المتاحة وما فرص تحسين الكفاءة؟'
+        'سوّيلي ملخص شامل بالشذوذ والأعداد مع رسم بياني وجدول',
+        'ارسم لي رسم بياني لأكثر الإدارات استهلاكاً للوقود مع توصيات توفير إبداعية',
+        'ما هي أسرع 5 فرص إبداعية لتقليل هدر الوقود ورفع كفاءة الأسطول؟',
+        'قارن أداء المناطق الجغرافية برسم بياني وجدول وأبرز الحالات الحرجة',
+        'حلل حالات الوقود بلا حركة (F001) والتشغيل خارج الدوام (T002) مع خطة معالجة',
+        'سوّيلي جدول بأعلى 10 مركبات استهلاكاً للوقود وكفاءتها (لتر/100كم)'
       ]
     : [
-        'Analyze all uploaded reports and identify anything illogical or inconsistent.',
-        'What are the top contradictions between fuel transactions and vehicle GPS movement?',
-        'Which cases warrant immediate operational investigation?',
-        'Are any vehicles consuming significantly more fuel than peer vehicles?',
-        'Summarize fleet performance trends and operational efficiency opportunities.'
+        'Create an executive anomaly summary with counts, a chart, and a breakdown table.',
+        'Chart the top fuel-consuming departments and propose creative cost-saving initiatives.',
+        'What are the top 5 high-ROI opportunities to reduce fuel waste and improve fleet efficiency?',
+        'Compare geographic zones with a chart and table, highlighting critical risks.',
+        'Analyze F001 fuel-without-movement and T002 off-hours usage with an action plan.'
       ];
 
   function render() {
@@ -107,7 +107,7 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
                     '<h3>' + I.bi('جاهز للإجابة على استفساراتك التشغيلية', 'Ready for Operational Intelligence Queries') + '</h3>' +
                     '<p style="font-size:12.5px;">' + I.bi('اختر أحد الأسئلة الجاهزة أعلاه أو اكتب استفسارك. كل إجابة تتضمن 7 أقسام منهجية: الملخص التنفيذي، النتائج، الأدلة، التفسيرات، القيود، التوصيات، ومستوى الثقة.', 'Click a quick prompt above or type your question. Every response includes all 7 structured governance sections.') + '</p>' +
                   '</div>'
-                : S.state.chatHistory.map(renderTurn).join('')) +
+                : S.state.chatHistory.map(function(turn, tIdx) { return renderTurn(turn, tIdx); }).join('')) +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -167,24 +167,96 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
         render();
       };
     }
+
+    // Wire CSV/Excel export buttons on dynamically generated AI tables
+    container.querySelectorAll('.ai-export-tbl-btn').forEach(function(btn) {
+      btn.onclick = function() {
+        const idx = Number(btn.dataset.tidx);
+        const turn = S.state.chatHistory[idx];
+        const tbl = turn && turn.result && turn.result.response && turn.result.response.dynamicTable;
+        if (!tbl) return;
+        const lines = [tbl.columns.map(function(c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',')];
+        tbl.rows.forEach(function(row) {
+          lines.push(row.map(function(cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(','));
+        });
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'AI_Fleet_Analysis_Table.csv';
+        a.click();
+        S.toast(I.bi('تم تصدير الجدول بصيغة Excel / CSV بنجاح.', 'Exported AI table to Excel / CSV.'));
+      };
+    });
   }
 
-  function renderTurn(turn) {
+  function renderTurn(turn, turnIdx) {
+    const C = window.SOIP_CHARTS;
     const r = turn.result.response;
     const modeBadge = turn.result.mode === 'GEMINI_LIVE'
-      ? '<span class="badge badge-success">Gemini Live: ' + I.escHtml(turn.result.model) + '</span>'
+      ? '<span class="badge badge-success">✓ Gemini Live: ' + I.escHtml(turn.result.model) + '</span>'
       : '<span class="badge badge-medium">' + I.bi('محرك الأدلة المحلي الحتمي', 'Deterministic Evidence Mode') + ' (' + I.escHtml(turn.result.apiStatus) + ')</span>';
+
+    // Interactive Methodology / "What I Did" Trace
+    const stepsHtml = (r.analysisSteps && r.analysisSteps.length > 0)
+      ? '<div style="background:linear-gradient(180deg,#f8fbff 0%,#f0f7ff 100%);border:1px solid #cfe3ff;border-radius:12px;padding:10px 14px;margin:10px 0;">' +
+          '<div style="font-size:12px;font-weight:800;color:#0066CC;margin-bottom:6px;">⚡ ' + I.bi('ماذا فعل المحلل الذكي للإجابة على سؤالك:', 'What the AI Analyst Executed:') + '</div>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+            r.analysisSteps.map(function(st, idx) {
+              return '<span style="background:#ffffff;border:1px solid #d6e8ff;color:#001F5E;border-radius:99px;padding:3px 10px;font-size:11.5px;font-weight:600;">' +
+                '<strong style="color:#0066CC;">' + (idx + 1) + '.</strong> ' + I.escHtml(st) +
+              '</span>';
+            }).join('') +
+          '</div>' +
+        '</div>'
+      : '';
+
+    // Dynamic On-Demand Interactive Chart (Bar or Donut)
+    let chartHtml = '';
+    if (r.dynamicChart && r.dynamicChart.items && r.dynamicChart.items.length > 0 && C) {
+      const renderedChart = r.dynamicChart.type === 'donut'
+        ? C.renderDonut(r.dynamicChart.items, r.dynamicChart.unit || '')
+        : C.renderHorizontalBar(r.dynamicChart.items, { multiColor: true, unit: r.dynamicChart.unit || '' });
+      chartHtml =
+        '<div class="ai-section" style="background:#fafcff;border:1px solid #e6e9ef;border-radius:14px;padding:14px 16px;margin-top:12px;">' +
+          '<h4 style="margin-top:0;margin-bottom:10px;display:flex;align-items:center;gap:6px;">📊 ' + I.escHtml(r.dynamicChart.title || I.bi('رسم بياني تحليلي تفاعلي', 'Interactive Analytical Chart')) + '</h4>' +
+          renderedChart +
+        '</div>';
+    }
+
+    // Dynamic On-Demand Custom Table with 1-Click Excel/CSV Export
+    let tableHtml = '';
+    if (r.dynamicTable && r.dynamicTable.columns && r.dynamicTable.rows && r.dynamicTable.rows.length > 0) {
+      tableHtml =
+        '<div class="ai-section" style="margin-top:12px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<h4 style="margin:0;">📋 ' + I.escHtml(r.dynamicTable.title || I.bi('جدول تحليلي مخصص', 'Custom Analytical Table')) + '</h4>' +
+            '<button class="btn btn-sm ai-export-tbl-btn" data-tidx="' + turnIdx + '">' + I.bi('تصدير الجدول Excel', 'Export Table CSV') + '</button>' +
+          '</div>' +
+          '<div class="table-wrap"><table class="data-table"><thead><tr>' +
+            r.dynamicTable.columns.map(function(col) { return '<th>' + I.escHtml(col) + '</th>'; }).join('') +
+          '</tr></thead><tbody>' +
+            r.dynamicTable.rows.map(function(row) {
+              return '<tr>' + row.map(function(cell) { return '<td>' + I.escHtml(cell) + '</td>'; }).join('') + '</tr>';
+            }).join('') +
+          '</tbody></table></div>' +
+        '</div>';
+    }
 
     return '<div class="ai-response-block">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
-        '<div style="font-weight:700;color:#0B1F3A;">💬 ' + I.escHtml(turn.question) + '</div>' +
+        '<div style="font-weight:800;font-size:14.5px;color:#001F5E;">💬 ' + I.escHtml(turn.question) + '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
           '<span class="badge badge-navy">' + I.escHtml(I.bi(turn.result.role.name_ar, turn.result.role.name_en)) + '</span>' +
           modeBadge +
         '</div>' +
       '</div>' +
 
-      '<div class="ai-section"><h4>1. ' + I.bi('الملخص التنفيذي', 'Executive Summary') + '</h4><p style="margin:0;font-size:13.5px;">' + I.escHtml(r.executiveSummary) + '</p></div>' +
+      stepsHtml +
+
+      '<div class="ai-section"><h4>1. ' + I.bi('الملخص التنفيذي', 'Executive Summary') + '</h4><p style="margin:0;font-size:13.5px;line-height:1.7;">' + I.escHtml(r.executiveSummary) + '</p></div>' +
+
+      chartHtml +
+      tableHtml +
 
       '<div class="ai-section"><h4>2. ' + I.bi('أبرز النتائج (حقائق مستخلصة)', 'Key Findings (Verified Facts)') + '</h4>' +
         (r.keyFindings && r.keyFindings.length ? '<ul>' + r.keyFindings.map(function(x) { return '<li>' + I.escHtml(x) + '</li>'; }).join('') + '</ul>' : '<p style="margin:0;color:#64748B;">—</p>') +
@@ -228,7 +300,10 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
     const q = String(qText || '').trim();
     if (!q) return;
     const btn = document.getElementById('ai-send-btn');
-    if (btn) btn.disabled = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = I.bi('جارٍ التحليل والرسم...', 'Analyzing...');
+    }
     try {
       const period = S.state.selectedPeriod === 'ALL' ? null : S.state.selectedPeriod;
       const result = await window.SOIP_API.call('ai.askAnalyst', {
