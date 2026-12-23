@@ -76,32 +76,56 @@ window.SOIP_API = (function() {
       '5. Return VALID JSON ONLY matching this EXACT schema:\n' +
       '{"executiveSummary":"string","keyFindings":["string"],"supportingEvidence":[{"ref":"Rule or Vehicle ID","metric":"Exact count or metric","detail":"Concise verified evidence detail"}],"possibleExplanations":["string"],"dataLimitations":["string"],"recommendedActions":["string"],"confidenceAssessment":{"level":"HIGH","score":90,"rationale":"string"}}';
 
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(apiKey);
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          role: 'user',
-          parts: [{
-            text: systemPrompt + '\n\nUSER QUESTION:\n' + question + '\n\nVERIFIED ANALYTICAL EVIDENCE PACKET (JSON):\n' + JSON.stringify(evidencePacket)
-          }]
-        }],
-        generationConfig: {
-          temperature: 0.2,
-          maxOutputTokens: 2500,
-          responseMimeType: 'application/json'
-        }
-      })
+    const reqPayload = JSON.stringify({
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: systemPrompt + '\n\nUSER QUESTION:\n' + question + '\n\nVERIFIED ANALYTICAL EVIDENCE PACKET (JSON):\n' + JSON.stringify(evidencePacket)
+        }]
+      }],
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 2500,
+        responseMimeType: 'application/json'
+      }
     });
 
-    if (!res.ok) {
-      let errMsg = 'HTTP ' + res.status;
+    // Resilient live call: if primary model hits temporary 503/429 high demand, retry once and failover to alternate Gemini models!
+    const tryModels = [model];
+    ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-pro'].forEach(function(alt) {
+      if (tryModels.indexOf(alt) === -1) tryModels.push(alt);
+    });
+
+    let res = null;
+    let usedModel = model;
+    let lastErrMsg = '';
+    for (let i = 0; i < tryModels.length; i++) {
+      const mId = tryModels[i];
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mId) + ':generateContent?key=' + encodeURIComponent(apiKey);
+      const attempt = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: reqPayload
+      });
+      if (attempt.ok) {
+        res = attempt;
+        usedModel = mId;
+        break;
+      }
+      let errMsg = 'HTTP ' + attempt.status;
       try {
-        const errJson = await res.json();
+        const errJson = await attempt.json();
         if (errJson && errJson.error && errJson.error.message) errMsg = errJson.error.message;
       } catch (e) {}
-      throw new Error(errMsg);
+      lastErrMsg = errMsg;
+      // Retry/failover on 503 (high demand), 429 (rate limit), or 404 (deprecated)
+      if (attempt.status !== 503 && attempt.status !== 429 && attempt.status !== 404) {
+        throw new Error(errMsg);
+      }
+    }
+
+    if (!res) {
+      throw new Error(lastErrMsg || 'Temporary high demand on Gemini API');
     }
 
     const json = await res.json();
@@ -143,13 +167,16 @@ window.SOIP_API = (function() {
     }
 
     return {
-      executiveSummary: String(parsed.executiveSummary || baseResp.executiveSummary || ''),
-      keyFindings: Array.isArray(parsed.keyFindings) && parsed.keyFindings.length ? parsed.keyFindings : (baseResp.keyFindings || []),
-      supportingEvidence: normEvidence,
-      possibleExplanations: Array.isArray(parsed.possibleExplanations) && parsed.possibleExplanations.length ? parsed.possibleExplanations : (baseResp.possibleExplanations || []),
-      dataLimitations: Array.isArray(parsed.dataLimitations) && parsed.dataLimitations.length ? parsed.dataLimitations : (baseResp.dataLimitations || []),
-      recommendedActions: Array.isArray(parsed.recommendedActions) && parsed.recommendedActions.length ? parsed.recommendedActions : (baseResp.recommendedActions || []),
-      confidenceAssessment: normConf
+      usedModel: usedModel,
+      response: {
+        executiveSummary: String(parsed.executiveSummary || baseResp.executiveSummary || ''),
+        keyFindings: Array.isArray(parsed.keyFindings) && parsed.keyFindings.length ? parsed.keyFindings : (baseResp.keyFindings || []),
+        supportingEvidence: normEvidence,
+        possibleExplanations: Array.isArray(parsed.possibleExplanations) && parsed.possibleExplanations.length ? parsed.possibleExplanations : (baseResp.possibleExplanations || []),
+        dataLimitations: Array.isArray(parsed.dataLimitations) && parsed.dataLimitations.length ? parsed.dataLimitations : (baseResp.dataLimitations || []),
+        recommendedActions: Array.isArray(parsed.recommendedActions) && parsed.recommendedActions.length ? parsed.recommendedActions : (baseResp.recommendedActions || []),
+        confidenceAssessment: normConf
+      }
     };
   }
 
@@ -259,7 +286,7 @@ window.SOIP_API = (function() {
         if (sessionKey) {
           const model = getSessionGeminiModel();
           try {
-            const liveResp = await callLiveGeminiFromBrowser(
+            const liveOut = await callLiveGeminiFromBrowser(
               sessionKey,
               model,
               (payload && payload.question) || '',
@@ -268,9 +295,9 @@ window.SOIP_API = (function() {
               payload && payload.period
             );
             resp.data.mode = 'GEMINI_LIVE';
-            resp.data.model = model;
+            resp.data.model = liveOut.usedModel || model;
             resp.data.apiStatus = 'LIVE_SESSION_CONNECTED';
-            resp.data.response = liveResp;
+            resp.data.response = liveOut.response;
           } catch (liveErr) {
             resp.data.apiStatus = 'LIVE_FALLBACK: ' + (liveErr && liveErr.message ? liveErr.message : String(liveErr));
           }

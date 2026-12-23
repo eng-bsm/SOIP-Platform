@@ -3775,17 +3775,18 @@ function soipBuildDeterministicStructuredResponse_(roleMeta, question, ev, lang,
   const critCount = ev.anomalyBySeverity.CRITICAL || 0;
   const highCount = ev.anomalyBySeverity.HIGH || 0;
 
+  const totalDetected = (k.detectedAnomalies !== null && k.detectedAnomalies !== undefined) ? k.detectedAnomalies : ev.topFindings.length;
   const execSummary = isAr
     ? 'بناءً على البيانات المعتمدة للفترة (' + ev.coveragePeriod + ' — نطاق التحليل: ' + (ev.analysisMode === 'COMPLETE' ? 'مكتمل متعدد المصادر' : 'جزئي') + ')، تم تحليل ' +
       (k.totalFleet !== null ? k.totalFleet + ' مركبة، ' : '') +
       (k.fuelConsumptionLiters !== null ? 'واستهلاك وقود ' + k.fuelConsumptionLiters + ' لتر، ' : '') +
       (k.distanceTravelledKm !== null ? 'ومسافة مقطوعة ' + k.distanceTravelledKm + ' كم. ' : '') +
-      'أسفر المحرك التحليلي عن رصد ' + ev.topFindings.length + ' نتيجة بارزة منها ' + critCount + ' حرجة و' + highCount + ' عالية الأولوية.'
+      'أسفر المحرك التحليلي عن رصد ' + totalDetected + ' نتيجة تحليلية منها ' + critCount + ' حرجة و' + highCount + ' عالية الأولوية.'
     : 'Based on validated records for period ' + ev.coveragePeriod + ' (Analysis Scope: ' + ev.analysisMode + '), the platform analyzed ' +
       (k.totalFleet !== null ? k.totalFleet + ' fleet vehicles, ' : '') +
       (k.fuelConsumptionLiters !== null ? k.fuelConsumptionLiters + ' L fuel consumed, ' : '') +
       (k.distanceTravelledKm !== null ? k.distanceTravelledKm + ' km travelled. ' : '') +
-      'The multi-layer engine identified ' + ev.topFindings.length + ' prioritized finding(s), including ' + critCount + ' Critical and ' + highCount + ' High-severity items.';
+      'The multi-layer engine identified ' + totalDetected + ' analytical finding(s), including ' + critCount + ' Critical and ' + highCount + ' High-severity items.';
 
   const keyFindings = ev.topFindings.slice(0, 6).map(function(f) {
     return '[' + f.rule_code + ' | ' + f.severity + '] ' + (isAr ? f.title_ar : f.title_en) +
