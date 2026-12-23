@@ -224,11 +224,46 @@ window.SOIP_API = (function() {
         }]
       }],
       generationConfig: {
-        temperature: 0.35,
-        maxOutputTokens: 4096,
+        temperature: 0.3,
+        maxOutputTokens: 16384,
         responseMimeType: 'application/json'
       }
     });
+
+    // Resilient JSON parser: handles fenced JSON and recovers gracefully if a response is ever near token ceiling
+    function parseGeminiJsonResilient(raw) {
+      let s = String(raw || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+      const firstBrace = s.indexOf('{');
+      if (firstBrace > 0) s = s.substring(firstBrace);
+      try {
+        return JSON.parse(s);
+      } catch (e1) {
+        // Attempt structural close if truncated near end of JSON
+        let repaired = s;
+        // Strip trailing incomplete key/value fragment after last complete comma or bracket
+        const lastGood = Math.max(repaired.lastIndexOf('},'), repaired.lastIndexOf('],'), repaired.lastIndexOf('",'));
+        if (lastGood > 200) {
+          repaired = repaired.substring(0, lastGood + 1);
+          // Count open braces/brackets outside strings and close them in LIFO order
+          const stack = [];
+          let inStr = false, esc = false;
+          for (let i = 0; i < repaired.length; i++) {
+            const ch = repaired[i];
+            if (esc) { esc = false; continue; }
+            if (ch === '\\') { esc = true; continue; }
+            if (ch === '"') { inStr = !inStr; continue; }
+            if (inStr) continue;
+            if (ch === '{') stack.push('}');
+            else if (ch === '[') stack.push(']');
+            else if (ch === '}' || ch === ']') stack.pop();
+          }
+          if (inStr) repaired += '"';
+          while (stack.length > 0) repaired += stack.pop();
+          return JSON.parse(repaired);
+        }
+        throw e1;
+      }
+    }
 
     // Resilient live call: if primary model hits temporary 503/429 high demand, failover cleanly!
     const tryModels = [model];
@@ -268,12 +303,14 @@ window.SOIP_API = (function() {
     }
 
     const json = await res.json();
-    const rawText = json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0]
-      ? json.candidates[0].content.parts[0].text
-      : '';
+    const parts = (json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts) || [];
+    // Concatenate non-thought text parts (Gemini 3.5/2.5 thinking models may emit thought parts before the JSON text part!)
+    const rawText = parts
+      .filter(function(p) { return p && typeof p.text === 'string' && !p.thought; })
+      .map(function(p) { return p.text; })
+      .join('') || (parts[0] && parts[0].text) || '';
 
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
-    const parsed = JSON.parse(cleaned);
+    const parsed = parseGeminiJsonResilient(rawText);
     if (!parsed || !parsed.executiveSummary) {
       throw new Error('Empty structured response from Gemini');
     }
