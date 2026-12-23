@@ -22,7 +22,7 @@ window.SOIP_VIEWS.admin = async function(container) {
         const cfg = await window.SOIP_API.call('admin.getConfig', {});
         const isBrowserMode = !window.SOIP_API.isGasProduction();
         const hasSessionKey = Boolean(window.SOIP_API.getSessionGeminiKey && window.SOIP_API.getSessionGeminiKey());
-        const sessionModel = window.SOIP_API.getSessionGeminiModel ? window.SOIP_API.getSessionGeminiModel() : 'gemini-2.5-flash';
+        const sessionModel = window.SOIP_API.getSessionGeminiModel ? window.SOIP_API.getSessionGeminiModel() : 'gemini-3.5-flash-lite';
 
         const sessionGeminiCard = isBrowserMode
           ? '<div class="panel" style="border-color:#b3d9ff;">' +
@@ -42,9 +42,9 @@ window.SOIP_VIEWS.admin = async function(container) {
                   '</label>' +
                   '<label style="font-size:12.5px;"><strong>' + I.bi('النموذج', 'Model') + '</strong>' +
                     '<select id="session-gemini-model" class="select" style="width:100%;margin-top:4px;">' +
-                      '<option value="gemini-2.5-flash"' + (sessionModel === 'gemini-2.5-flash' ? ' selected' : '') + '>gemini-2.5-flash (سريع)</option>' +
-                      '<option value="gemini-2.5-pro"' + (sessionModel === 'gemini-2.5-pro' ? ' selected' : '') + '>gemini-2.5-pro (تحليل عميق)</option>' +
-                      '<option value="gemini-2.0-flash"' + (sessionModel === 'gemini-2.0-flash' ? ' selected' : '') + '>gemini-2.0-flash</option>' +
+                      '<option value="gemini-3.5-flash-lite"' + (sessionModel === 'gemini-3.5-flash-lite' ? ' selected' : '') + '>gemini-3.5-flash-lite (موصى به)</option>' +
+                      '<option value="gemini-3.5-flash"' + (sessionModel === 'gemini-3.5-flash' ? ' selected' : '') + '>gemini-3.5-flash</option>' +
+                      '<option value="gemini-2.5-pro"' + (sessionModel === 'gemini-2.5-pro' ? ' selected' : '') + '>gemini-2.5-pro</option>' +
                     '</select>' +
                   '</label>' +
                 '</div>' +
@@ -198,11 +198,12 @@ window.SOIP_VIEWS.admin = async function(container) {
       st.style.color = '#0066CC';
       st.textContent = I.bi('جارٍ اختبار الاتصال المباشر مع Gemini API...', 'Testing live connection to Gemini API...');
       try {
-        await window.SOIP_API.testSessionGeminiKey(k, m);
-        window.SOIP_API.setSessionGeminiKey(k, m);
+        const testOut = await window.SOIP_API.testSessionGeminiKey(k, m);
+        const finalModel = (testOut && testOut.model) || m;
+        window.SOIP_API.setSessionGeminiKey(k, finalModel);
         st.style.color = '#047857';
-        st.textContent = I.bi('✓ نجح الاتصال المباشر! Gemini Live جاهز الآن في مساحة المحلل الذكي (' + m + ').', '✓ Connected! Gemini Live is ready in AI Analyst Workspace (' + m + ').');
-        S.toast(I.bi('تم الاتصال بـ Gemini API بنجاح!', 'Connected to Gemini API!'));
+        st.textContent = I.bi('✓ نجح الاتصال المباشر! Gemini Live جاهز الآن في مساحة المحلل الذكي (' + finalModel + ').', '✓ Connected! Gemini Live is ready in AI Analyst Workspace (' + finalModel + ').');
+        S.toast(I.bi('تم الاتصال بـ Gemini API بنجاح (' + finalModel + ')!', 'Connected to Gemini API (' + finalModel + ')!'));
       } catch (err) {
         st.style.color = '#B91C1C';
         st.textContent = I.bi('فشل الاتصال: ', 'Connection failed: ') + (err.message || err);

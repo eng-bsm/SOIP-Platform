@@ -19,7 +19,7 @@ window.SOIP_API = (function() {
   }
 
   function getSessionGeminiModel() {
-    try { return (sessionStorage.getItem(SESSION_MODEL_STORAGE) || 'gemini-2.5-flash').trim(); } catch (e) { return 'gemini-2.5-flash'; }
+    try { return (sessionStorage.getItem(SESSION_MODEL_STORAGE) || 'gemini-3.5-flash-lite').trim(); } catch (e) { return 'gemini-3.5-flash-lite'; }
   }
 
   function setSessionGeminiKey(key, model) {
@@ -108,28 +108,70 @@ window.SOIP_API = (function() {
     };
   }
 
+  async function discoverWorkingGeminiModel(apiKey) {
+    const listUrl = 'https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(apiKey);
+    const res = await fetch(listUrl);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const candidates = (data.models || [])
+      .filter(function(m) {
+        return m.name && /gemini/i.test(m.name) &&
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.indexOf('generateContent') !== -1;
+      })
+      .map(function(m) { return m.name.replace(/^models\//, ''); });
+    if (candidates.length === 0) return null;
+    // Prefer newest flash-lite / flash models
+    const preferred = [
+      'gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.0-flash', 'gemini-2.5-flash-lite',
+      'gemini-2.5-flash', 'gemini-2.0-flash'
+    ];
+    for (let i = 0; i < preferred.length; i++) {
+      if (candidates.indexOf(preferred[i]) !== -1) return preferred[i];
+    }
+    const anyFlash = candidates.find(function(c) { return /flash/i.test(c) && !/image|audio|tts|exp/i.test(c); });
+    return anyFlash || candidates[0];
+  }
+
   async function testSessionGeminiKey(key, model) {
     const k = String(key || getSessionGeminiKey() || '').trim();
-    const m = String(model || getSessionGeminiModel() || 'gemini-2.5-flash').trim();
+    let m = String(model || getSessionGeminiModel() || 'gemini-3.5-flash-lite').trim();
     if (!k) throw new Error('الرجاء إدخال مفتاح Gemini API أولاً | Please enter a Gemini API key first.');
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':generateContent?key=' + encodeURIComponent(k);
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: 'Reply with OK only.' }] }],
-        generationConfig: { maxOutputTokens: 16 }
-      })
-    });
-    if (!res.ok) {
+
+    async function ping(modelId) {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelId) + ':generateContent?key=' + encodeURIComponent(k);
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Reply with OK only.' }] }],
+          generationConfig: { maxOutputTokens: 16 }
+        })
+      });
+      if (res.ok) return { ok: true, model: modelId };
       let msg = 'HTTP ' + res.status;
       try {
         const j = await res.json();
         if (j && j.error && j.error.message) msg = j.error.message;
       } catch (e) {}
-      throw new Error(msg);
+      return { ok: false, status: res.status, message: msg };
     }
-    return { ok: true, model: m };
+
+    let attempt = await ping(m);
+    if (attempt.ok) return { ok: true, model: m };
+
+    // Auto-discover latest active model on this key if the selected model was deprecated/unavailable
+    if (attempt.status === 404 || attempt.status === 400 || /no longer available|not found/i.test(attempt.message)) {
+      const discovered = await discoverWorkingGeminiModel(k);
+      if (discovered && discovered !== m) {
+        const retry = await ping(discovered);
+        if (retry.ok) {
+          setSessionGeminiKey(k, discovered);
+          return { ok: true, model: discovered, autoDiscovered: true };
+        }
+      }
+    }
+    throw new Error(attempt.message);
   }
 
   function call(action, payload) {

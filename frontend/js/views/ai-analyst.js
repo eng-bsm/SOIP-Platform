@@ -39,7 +39,7 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
   function render() {
     const isBrowserMode = !window.SOIP_API.isGasProduction();
     const hasSessionKey = Boolean(window.SOIP_API.getSessionGeminiKey && window.SOIP_API.getSessionGeminiKey());
-    const activeModel = window.SOIP_API.getSessionGeminiModel ? window.SOIP_API.getSessionGeminiModel() : 'gemini-2.5-flash';
+    const activeModel = window.SOIP_API.getSessionGeminiModel ? window.SOIP_API.getSessionGeminiModel() : 'gemini-3.5-flash-lite';
 
     container.innerHTML =
       '<div class="ai-chat-layout">' +
@@ -80,7 +80,8 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
                   '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
                     '<input id="ai-quick-key-input" type="password" class="input mono" style="flex:1;min-width:200px;" placeholder="AIzaSy..." value="' + I.escHtml(window.SOIP_API.getSessionGeminiKey()) + '" />' +
                     '<select id="ai-quick-model" class="select select-compact">' +
-                      '<option value="gemini-2.5-flash"' + (activeModel === 'gemini-2.5-flash' ? ' selected' : '') + '>gemini-2.5-flash</option>' +
+                      '<option value="gemini-3.5-flash-lite"' + (activeModel === 'gemini-3.5-flash-lite' ? ' selected' : '') + '>gemini-3.5-flash-lite (موصى به)</option>' +
+                      '<option value="gemini-3.5-flash"' + (activeModel === 'gemini-3.5-flash' ? ' selected' : '') + '>gemini-3.5-flash</option>' +
                       '<option value="gemini-2.5-pro"' + (activeModel === 'gemini-2.5-pro' ? ' selected' : '') + '>gemini-2.5-pro</option>' +
                     '</select>' +
                     '<button class="btn btn-sm btn-primary" id="ai-quick-save-key">' + I.bi('تفعيل الآن', 'Enable Now') + '</button>' +
@@ -146,9 +147,10 @@ window.SOIP_VIEWS.ai_analyst = async function(container) {
         quickSave.disabled = true;
         quickSave.textContent = I.bi('جارٍ التحقق...', 'Verifying...');
         try {
-          await window.SOIP_API.testSessionGeminiKey(k, m);
-          window.SOIP_API.setSessionGeminiKey(k, m);
-          S.toast(I.bi('✓ تم ربط Gemini Live بنجاح (' + m + ')!', '✓ Gemini Live connected (' + m + ')!'));
+          const testOut = await window.SOIP_API.testSessionGeminiKey(k, m);
+          const finalModel = (testOut && testOut.model) || m;
+          window.SOIP_API.setSessionGeminiKey(k, finalModel);
+          S.toast(I.bi('✓ تم ربط Gemini Live بنجاح (' + finalModel + ')!', '✓ Gemini Live connected (' + finalModel + ')!'));
           render();
         } catch (err) {
           S.toast(I.bi('تعذر التحقق من المفتاح: ', 'Key verification failed: ') + (err.message || err), 'error');
