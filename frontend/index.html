@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SOIP | منصة الذكاء التشغيلي والتحليل الاستباقي</title>
+  <title>مركز التحليل الذكي للأسطول | السعودية للطاقة</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -15,15 +15,27 @@
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-mark">SOIP</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="seWaveGrad" x1="4" y1="36" x2="44" y2="10" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0066CC"/>
+                <stop offset="55%" stop-color="#00B5E2"/>
+                <stop offset="100%" stop-color="#00FF86"/>
+              </linearGradient>
+            </defs>
+            <path d="M5 30C12 18 19 34 27 22C33 13 39 14 43 11" stroke="url(#seWaveGrad)" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M9 36C17 28 24 38 33 27C37 22 41 21 44 20" stroke="#001F5E" stroke-width="2.6" stroke-linecap="round" opacity="0.85"/>
+          </svg>
+        </div>
         <div class="brand-text">
-          <div class="brand-title" id="brand-title">SOIP</div>
-          <div class="brand-sub" id="brand-sub">منصة الذكاء التشغيلي والتحليل الاستباقي</div>
+          <div class="brand-title" id="brand-title">مركز التحليل الذكي للأسطول</div>
+          <div class="brand-sub" id="brand-sub">السعودية للطاقة • ذكاء العمليات</div>
         </div>
       </div>
       <nav class="sidebar-nav" id="sidebar-nav" aria-label="Primary Navigation"></nav>
       <div class="sidebar-footer">
-        <div class="env-pill" id="sidebar-env">SYNTHETIC_DEV</div>
+        <div class="env-pill" id="sidebar-env">جاهز للتحليل الفوري</div>
         <div id="sidebar-user" class="mono" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;">—</div>
       </div>
     </aside>
@@ -39,11 +51,16 @@
             <option value="ALL">جميع الفترات</option>
           </select>
           <button class="btn btn-sm" id="refresh-btn">تحديث</button>
-          <button class="btn btn-sm btn-navy" id="lang-toggle-btn">English (LTR)</button>
+          <button class="btn btn-sm btn-primary" id="lang-toggle-btn">English</button>
         </div>
       </header>
 
       <main class="workspace-body" id="workspace-body"></main>
+
+      <footer class="se-footer-bar no-print">
+        <span id="footer-brand">مركز التحليل الذكي للأسطول • منظومة التحليل الاستباقي</span>
+        <span class="se-footer-tagline" id="footer-tagline">حولك، ومن أجلك • Around you, for you</span>
+      </footer>
     </div>
   </div>
 

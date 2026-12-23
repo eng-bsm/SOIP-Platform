@@ -49,15 +49,15 @@ window.SOIP_APP = (function() {
       };
     });
 
-    // Brand & footer text
-    document.getElementById('brand-title').textContent = 'SOIP';
-    document.getElementById('brand-sub').textContent = I.t('appName');
+    // Brand & footer text (configurable from SOIP_I18N)
+    document.getElementById('brand-title').textContent = I.t('brandTitle');
+    document.getElementById('brand-sub').textContent = I.t('brandSub');
     const sess = S.state.session;
     if (sess && sess.user) {
       document.getElementById('sidebar-user').textContent = sess.user.email + ' (' + sess.user.role + ')';
       document.getElementById('sidebar-env').textContent = window.SOIP_API.isGasProduction()
-        ? 'GAS Web App • ' + (sess.config.environmentMode || 'SYNTHETIC_DEV')
-        : 'Local GAS Runtime • ' + (sess.config.environmentMode || 'SYNTHETIC_DEV');
+        ? I.bi('متصل بالسحابة • Google Workspace', 'Cloud Connected • Google Workspace')
+        : I.bi('محرك تحليل فوري عالي السرعة', 'Instant High-Speed Analytics Engine');
     }
   }
 
@@ -104,7 +104,9 @@ window.SOIP_APP = (function() {
     const I = window.SOIP_I18N;
     document.getElementById('lang-toggle-btn').textContent = I.t('languageToggle');
     document.getElementById('refresh-btn').textContent = I.t('refresh');
-    document.title = 'SOIP | ' + I.t('appName');
+    document.title = I.t('brandTitle') + ' | ' + I.bi('السعودية للطاقة', 'Saudi Energy');
+    const fb = document.getElementById('footer-brand');
+    if (fb) fb.textContent = I.t('brandTitle') + ' • ' + I.bi('منظومة التحليل الاستباقي للأسطول', 'Proactive Fleet Intelligence System');
   }
 
   async function boot() {

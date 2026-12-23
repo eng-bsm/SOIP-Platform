@@ -4,7 +4,8 @@
  * with zero reliance on external CDNs so offline & GAS HtmlService render flawlessly.
  */
 window.SOIP_CHARTS = (function() {
-  const PALETTE = ['#0D9488', '#0B1F3A', '#D97706', '#2563EB', '#DC2626', '#059669', '#64748B'];
+  // Saudi Energy Official Chart Palette
+  const PALETTE = ['#0066CC', '#001F5E', '#00B5E2', '#00D68F', '#F59E0B', '#DC2626', '#66799E'];
 
   function esc(s) {
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

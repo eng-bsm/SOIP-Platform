@@ -74,21 +74,31 @@ function soipValidateUploadedFile_(fileMeta) {
  * Preserves the original uploaded report in the restricted Google Drive vault.
  */
 function soipArchiveOriginalFile_(sourceId, cleanFileName, rawContent, mimeType) {
-  const folder = soipGetDriveVaultFolder_();
   const stampedName = sourceId + '_' + cleanFileName;
-  const contentStr = typeof rawContent === 'string' ? rawContent : JSON.stringify(rawContent || '');
-  const blob = Utilities.newBlob(contentStr, mimeType || 'text/csv', stampedName);
-  const file = folder.createFile(blob);
   try {
-    file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
-  } catch (e) {
-    // Inherit private folder permissions
+    const folder = soipGetDriveVaultFolder_();
+    const contentStr = typeof rawContent === 'string' ? rawContent : JSON.stringify(rawContent || '');
+    const blob = Utilities.newBlob(contentStr, mimeType || 'text/csv', stampedName);
+    const file = folder.createFile(blob);
+    try {
+      file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+    } catch (e) {
+      // Inherit private folder permissions
+    }
+    return {
+      driveFileId: file.getId(),
+      fileName: stampedName,
+      archivedAt: new Date().toISOString()
+    };
+  } catch (err) {
+    // Graceful non-blocking fallback if Drive permissions are pending re-authorization
+    return {
+      driveFileId: 'ARCHIVE_PENDING',
+      fileName: stampedName,
+      archivedAt: new Date().toISOString(),
+      warning: err && err.message ? err.message : String(err)
+    };
   }
-  return {
-    driveFileId: file.getId(),
-    fileName: stampedName,
-    archivedAt: new Date().toISOString()
-  };
 }
 
 /**

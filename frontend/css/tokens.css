@@ -1,82 +1,114 @@
-/* SOIP | Smart Operations Intelligence Platform — Design Tokens */
+/* مركز التحليل الذكي للأسطول — Saudi Energy (se.com.sa) Official Design Tokens */
 :root {
-  /* Core Enterprise Brand Palette */
-  --navy-950: #071527;
-  --navy-900: #0B1F3A;
-  --navy-800: #122B4E;
-  --navy-700: #1B3B66;
-  --navy-600: #274D7E;
+  /* Official Saudi Energy Brand Palette (extracted from se.com.sa) */
+  --se-navy-950: #001338;
+  --se-navy-900: #001f5e;
+  --se-navy-700: #00369e;
+  --se-navy-500: #334c7e;
+  --se-navy-300: #66799e;
+  --se-navy-200: #99a5bf;
+  --se-navy-100: #e6e9ef;
 
-  --teal-700: #0F766E;
-  --teal-600: #0D9488;
-  --teal-500: #14B8A6;
-  --teal-100: #CCFBF1;
-  --teal-50:  #F0FDFA;
+  --se-blue-700: #003366;
+  --se-blue-600: #004d99;
+  --se-blue-500: #0066cc;
+  --se-blue-400: #0080ff;
+  --se-blue-300: #80c0ff;
+  --se-blue-100: #e6f2ff;
+  --se-blue-50:  #f0f7ff;
 
-  /* Neutrals */
-  --bg-canvas: #F3F6FA;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #F8FAFC;
-  --bg-hover: #EDF2F7;
+  --se-cyan-500: #00b5e2;
+  --se-cyan-300: #57cefb;
+  --se-mint-500: #00d68f;
+  --se-mint-400: #00ff86;
 
-  --border-subtle: #E2E8F0;
-  --border-strong: #CBD5E1;
+  /* Brand Gradients (se.com.sa official stops) */
+  --se-grad-hero: linear-gradient(115deg, #001338 0%, #002b7a 52%, #0066cc 84%, #00d68f 120%);
+  --se-grad-footer: linear-gradient(115deg, #001338 54.56%, #00369e 87.77%, #00ff86 121.57%);
+  --se-grad-wave: linear-gradient(95deg, #0066cc 0%, #00b5e2 55%, #00d68f 100%);
+  --se-grad-table: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+  --se-grad-ambient: linear-gradient(196deg, #001f5e 20.61%, #0080ff 63.91%, #00ff86 78.1%);
 
-  --text-primary: #0F172A;
-  --text-secondary: #334155;
-  --text-muted: #64748B;
-  --text-inverse: #F8FAFC;
+  /* Legacy alias mappings so all views inherit Saudi Energy identity seamlessly */
+  --navy-950: var(--se-navy-950);
+  --navy-900: var(--se-navy-900);
+  --navy-800: var(--se-navy-700);
+  --navy-700: var(--se-navy-500);
+  --navy-600: var(--se-blue-600);
 
-  /* Controlled Semantic Accents */
-  --critical-bg: #FEF2F2;
-  --critical-fg: #B91C1C;
-  --critical-border: #FECACA;
+  --teal-700: var(--se-blue-500);
+  --teal-600: var(--se-blue-500);
+  --teal-500: var(--se-mint-500);
+  --teal-100: var(--se-blue-100);
+  --teal-50:  var(--se-blue-50);
 
-  --high-bg: #FFF7ED;
-  --high-fg: #C2410C;
-  --high-border: #FED7AA;
+  /* Surfaces & Neutrals */
+  --bg-canvas: #f0f2f5;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5f7fb;
+  --bg-hover: #f0f7ff;
 
-  --medium-bg: #FEFCE8;
-  --medium-fg: #A16207;
-  --medium-border: #FEF08A;
+  --border-subtle: #e6e9ef;
+  --border-strong: #cdd5e3;
 
-  --low-bg: #EFF6FF;
-  --low-fg: #1D4ED8;
-  --low-border: #BFDBFE;
+  --text-primary: #001f5e;
+  --text-secondary: #334c7e;
+  --text-muted: #66799e;
+  --text-inverse: #ffffff;
 
-  --success-bg: #ECFDF5;
+  /* Semantic Status Colors */
+  --critical-bg: #fef2f2;
+  --critical-fg: #b91c1c;
+  --critical-border: #fecaca;
+
+  --high-bg: #fff7ed;
+  --high-fg: #c2410c;
+  --high-border: #fed7aa;
+
+  --medium-bg: #fefce8;
+  --medium-fg: #a16207;
+  --medium-border: #fef08a;
+
+  --low-bg: #f0f7ff;
+  --low-fg: #0066cc;
+  --low-border: #b3d9ff;
+
+  --success-bg: #ecfdf5;
   --success-fg: #047857;
-  --success-border: #A7F3D0;
+  --success-border: #a7f3d0;
 
   /* Typography */
-  --font-ar: 'GE SS Two', 'GE SS Text', 'IBM Plex Sans Arabic', 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+  --font-ar: 'IBM Plex Sans Arabic', 'Tajawal', 'GE SS Two', 'Segoe UI', Tahoma, sans-serif;
   --font-en: 'IBM Plex Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'Cascadia Code', 'Consolas', monospace;
 
-  /* Elevation & Geometry */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --shadow-xs: 0 1px 2px rgba(11, 31, 58, 0.05);
-  --shadow-sm: 0 2px 6px rgba(11, 31, 58, 0.06);
-  --shadow-md: 0 8px 24px rgba(11, 31, 58, 0.10);
+  /* Elevation & Geometry (se.com.sa 12px / 20px system) */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-xs: 0 2px 8px rgba(0, 31, 94, 0.04);
+  --shadow-sm: 0 6px 18px rgba(0, 31, 94, 0.06);
+  --shadow-md: 0 14px 32px rgba(0, 31, 94, 0.10);
 
-  --sidebar-width: 264px;
-  --topbar-height: 60px;
+  --sidebar-width: 268px;
+  --topbar-height: 74px;
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
 }
 
 html, body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
   background: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-ar);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -88,7 +120,7 @@ html[dir="ltr"] body {
 h1, h2, h3, h4 {
   margin: 0;
   font-weight: 700;
-  color: var(--navy-900);
+  color: var(--se-navy-900);
 }
 
 button, input, select, textarea {

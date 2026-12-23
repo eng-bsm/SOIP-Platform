@@ -36,16 +36,16 @@ window.SOIP_VIEWS.executive = async function(container) {
     { key: 'tracking', label: 'GPS' },
     { key: 'maintenance', label: I.bi('الصيانة', 'Maintenance') }
   ].map(function(s) {
-    return '<span class="badge ' + (src[s.key] ? 'badge-success' : 'badge-neutral') + '">' +
+    return '<span class="se-source-chip' + (src[s.key] ? ' active' : '') + '">' +
       (src[s.key] ? '✓ ' : '○ ') + s.label + '</span>';
-  }).join(' ');
+  }).join('');
 
   const limitationsHtml = summary.limitations && summary.limitations.length > 0
-    ? '<div style="margin-top:6px;font-size:12px;">' +
-        '<strong>' + I.bi('نطاق التغطية والقيود:', 'Coverage & Limitations:') + '</strong> ' +
+    ? '<div class="se-hero-sub" style="margin-top:6px;opacity:0.9;">' +
+        '<strong>' + I.bi('التغطية الحالية:', 'Coverage:') + '</strong> ' +
         summary.limitations.map(function(l) { return I.escHtml(I.bi(l.ar, l.en)); }).join(' • ') +
       '</div>'
-    : '';
+    : '<div class="se-hero-sub">' + I.bi('التحليل الاستباقي المتقاطع مفعل بالكامل عبر أنظمة SAP وواعي والتتبع', 'Full cross-source proactive intelligence active across SAP, WAIE, and GPS') + '</div>';
 
   // Anomaly rule bar items
   const ruleItems = Object.keys(summary.anomalyByRule || {}).map(function(code) {
@@ -72,17 +72,25 @@ window.SOIP_VIEWS.executive = async function(container) {
   }).filter(function(x) { return x.value > 0; });
 
   container.innerHTML =
-    '<div class="coverage-bar ' + modeClass + '">' +
-      '<div>' +
-        '<strong>' + I.escHtml(I.t('mode_' + summary.analysisMode)) + '</strong>' +
-        (summary.coveragePeriod ? ' — <span class="mono">' + I.escHtml(summary.coveragePeriod) + '</span>' : '') +
+    '<section class="se-hero-banner">' +
+      '<svg class="se-hero-wave" viewBox="0 0 1200 220" fill="none" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="M0 175C220 90 420 205 680 115C900 38 1060 72 1200 22V220H0V175Z" fill="url(#heroWaveFill)"/>' +
+        '<defs><linearGradient id="heroWaveFill" x1="0" y1="220" x2="1200" y2="0" gradientUnits="userSpaceOnUse">' +
+          '<stop offset="0%" stop-color="#0080FF"/><stop offset="55%" stop-color="#57CEFB"/><stop offset="100%" stop-color="#00FF86"/>' +
+        '</linearGradient></defs>' +
+      '</svg>' +
+      '<div class="se-hero-content">' +
+        '<div class="se-hero-eyebrow">' + I.bi('مركز التحليل الذكي للأسطول • الذكاء التشغيلي الاستباقي', 'Smart Fleet Intelligence Center • Proactive Analytics') +
+          (summary.coveragePeriod ? ' • ' + I.escHtml(summary.coveragePeriod) : '') +
+        '</div>' +
+        '<div class="se-hero-title">' + I.escHtml(I.t('mode_' + summary.analysisMode)) + '</div>' +
         limitationsHtml +
       '</div>' +
-      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+      '<div class="se-hero-actions">' +
         sourcePills +
-        '<button class="btn btn-sm btn-primary" id="exec-go-upload">' + I.bi('رفع التقارير', 'Upload Reports') + '</button>' +
+        '<button class="btn-hero-cta" id="exec-go-upload">' + I.bi('رفع التقارير وتحليلها', 'Upload & Analyze') + '</button>' +
       '</div>' +
-    '</div>' +
+    '</section>' +
 
     // 10 Operational KPIs
     '<div class="kpi-grid">' +
@@ -102,11 +110,11 @@ window.SOIP_VIEWS.executive = async function(container) {
     '<div class="grid-2">' +
       '<div class="panel">' +
         '<div class="panel-header"><div class="panel-title">' + I.bi('اتجاه استهلاك الوقود والمقارنة التاريخية (لتر)', 'Fuel Consumption Trend & Historical Comparison (L)') + '</div></div>' +
-        '<div class="panel-body">' + C.renderTrendSvg(summary.trends, 'fuelLiters', { color: '#0D9488' }) + '</div>' +
+        '<div class="panel-body">' + C.renderTrendSvg(summary.trends, 'fuelLiters', { color: '#0066CC' }) + '</div>' +
       '</div>' +
       '<div class="panel">' +
         '<div class="panel-header"><div class="panel-title">' + I.bi('اتجاه المسافة المقطوعة وتشغيل الأسطول (كم)', 'Fleet Utilization & Distance Trend (km)') + '</div></div>' +
-        '<div class="panel-body">' + C.renderTrendSvg(summary.trends, 'distanceKm', { color: '#0B1F3A' }) + '</div>' +
+        '<div class="panel-body">' + C.renderTrendSvg(summary.trends, 'distanceKm', { color: '#001F5E' }) + '</div>' +
       '</div>' +
     '</div>' +
 
@@ -117,7 +125,7 @@ window.SOIP_VIEWS.executive = async function(container) {
         '<div class="panel-body">' +
           '<div class="grid-2" style="margin-bottom:0;">' +
             '<div>' + C.renderDonut(sevSegments, I.bi('حالة', 'Findings')) + '</div>' +
-            '<div>' + C.renderHorizontalBar(ruleItems, { color: '#0B1F3A', multiColor: true }) + '</div>' +
+            '<div>' + C.renderHorizontalBar(ruleItems, { color: '#001F5E', multiColor: true }) + '</div>' +
           '</div>' +
         '</div>' +
       '</div>' +
@@ -125,7 +133,7 @@ window.SOIP_VIEWS.executive = async function(container) {
         '<div class="panel-header"><div class="panel-title">' + I.bi('التوزيع الجغرافي (المسافة حسب المنطقة) وتقدم التحقيقات', 'Geographic Distribution (km by Zone) & Investigation Progress') + '</div></div>' +
         '<div class="panel-body">' +
           '<div class="grid-2" style="margin-bottom:0;">' +
-            '<div>' + C.renderHorizontalBar(geoItems, { color: '#0D9488', unit: 'km' }) + '</div>' +
+            '<div>' + C.renderHorizontalBar(geoItems, { color: '#0066CC', unit: 'km' }) + '</div>' +
             '<div>' + (caseItems.length > 0
               ? C.renderHorizontalBar(caseItems, { color: '#D97706' })
               : '<div class="empty-state" style="padding:18px;font-size:12px;">' + I.bi('لا توجد حالات تحقيق مفتوحة بعد. افتح حالة من مركز الشذوذ.', 'No investigation cases opened yet. Escalate a finding from the Anomaly Center.') + '</div>') +

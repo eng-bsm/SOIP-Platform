@@ -4,14 +4,16 @@
 window.SOIP_I18N = (function() {
   const DICT = {
     ar: {
-      appName: 'منصة الذكاء التشغيلي والتحليل الاستباقي',
-      appShort: 'SOIP | الذكاء التشغيلي',
+      brandTitle: 'مركز التحليل الذكي للأسطول',
+      brandSub: 'السعودية للطاقة • ذكاء العمليات',
+      appName: 'مركز التحليل الذكي للأسطول',
+      appShort: 'مركز التحليل الذكي للأسطول',
       awaitingData: 'بانتظار البيانات',
       awaitingDataDual: 'بانتظار البيانات | Awaiting Data',
       periodAll: 'جميع الفترات',
       runAnalysis: 'تشغيل التحليل الشامل',
       refresh: 'تحديث',
-      languageToggle: 'English (LTR)',
+      languageToggle: 'English',
       // Navigation (12 Modules)
       navGroupCore: 'القيادة والبيانات',
       navGroupDomains: 'ذكاء المجالات التشغيلية',
@@ -66,14 +68,16 @@ window.SOIP_I18N = (function() {
       noDataDesc: 'قم برفع تقارير SAP أو واعي للوقود أو التتبع GPS بشكل مستقل عبر مركز ذكاء البيانات لتفعيل التحليل الآلي.'
     },
     en: {
-      appName: 'Smart Operations Intelligence Platform',
-      appShort: 'SOIP | Operations Intelligence',
+      brandTitle: 'Smart Fleet Intelligence Center',
+      brandSub: 'Saudi Energy • Operations Analytics',
+      appName: 'Smart Fleet Intelligence Center',
+      appShort: 'Smart Fleet Intelligence Center',
       awaitingData: 'Awaiting Data',
       awaitingDataDual: 'بانتظار البيانات | Awaiting Data',
       periodAll: 'All Periods',
       runAnalysis: 'Run Full Analysis',
       refresh: 'Refresh',
-      languageToggle: 'العربية (RTL)',
+      languageToggle: 'العربية',
       navGroupCore: 'Command & Ingestion',
       navGroupDomains: 'Operational Domains',
       navGroupIntel: 'Intelligence & Governance',
