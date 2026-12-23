@@ -165,5 +165,25 @@ window.SOIP_I18N = (function() {
       .replace(/"/g, '&quot;');
   }
 
-  return { setLang, getLang, t, bi, fmtNum, escHtml };
+  const RULE_LABELS = {
+    F001: { ar: 'تعبئة وقود دون حركة مسجلة (F001)', en: 'Fuel Without GPS Movement (F001)' },
+    F002: { ar: 'استهلاك وقود مرتفع عن المثيل (F002)', en: 'Excessive Peer Fuel Burn (F002)' },
+    T001: { ar: 'انقطاع التتبع مع وجود وقود (T001)', en: 'GPS Disconnection With Fuel (T001)' },
+    T002: { ar: 'تشغيل خارج الدوام والعطلات (T002)', en: 'After-Hours & Weekend Usage (T002)' },
+    S001: { ar: 'نشاط لمركبة غير نشطة في ساب (S001)', en: 'Activity on Inactive SAP Asset (S001)' },
+    M001: { ar: 'تكرار أعطال الصيانة (M001)', en: 'Repeated Maintenance Failures (M001)' },
+    D001: { ar: 'تعارض اللوحة مع جهاز التتبع (D001)', en: 'Tracker-to-Plate Mismatch (D001)' },
+    'STAT-MAD-IQR': { ar: 'شذوذ إحصائي في كفاءة الوقود (MAD/IQR)', en: 'Statistical Efficiency Outlier (MAD/IQR)' },
+    'STAT-CORR': { ar: 'انحراف العلاقة بين الوقود والمسافة (OLS)', en: 'Fuel-Distance Regression Anomaly (OLS)' },
+    'STAT-SHIFT': { ar: 'قفزة مفاجئة عن المتوسط التاريخي (Shift)', en: 'Historical Baseline Spike (Shift)' },
+    'CROSS-MULTI': { ar: 'تقاطع مخاطر متعدد المصادر (مركّب)', en: 'Multi-Source Compound Risk' }
+  };
+
+  function ruleLabel(code) {
+    const entry = RULE_LABELS[code];
+    if (!entry) return String(code || '');
+    return currentLang === 'ar' ? entry.ar : entry.en;
+  }
+
+  return { setLang, getLang, t, bi, ruleLabel, RULE_LABELS, fmtNum, escHtml };
 })();

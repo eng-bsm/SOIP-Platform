@@ -22,6 +22,12 @@ window.SOIP_VIEWS.anomalies = async function(container) {
         '<div class="panel-header">' +
           '<div class="panel-title">' + I.bi('محرك كشف الشذوذ متعدد الطبقات (Layers A / B / C)', 'Multi-Layer Anomaly Detection Center') + '</div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+            '<select id="anom-rule" class="select select-compact">' +
+              '<option value="ALL">' + I.bi('جميع أنواع الشذوذ', 'All Anomaly Types') + '</option>' +
+              Object.keys(I.RULE_LABELS || {}).map(function(rc) {
+                return '<option value="' + rc + '"' + (filters.rule_code === rc ? ' selected' : '') + '>' + I.escHtml(I.ruleLabel(rc)) + '</option>';
+              }).join('') +
+            '</select>' +
             '<select id="anom-layer" class="select select-compact">' +
               '<option value="ALL">' + I.bi('جميع الطبقات', 'All Layers') + '</option>' +
               '<option value="LAYER_A_RULE"' + (filters.layer === 'LAYER_A_RULE' ? ' selected' : '') + '>Layer A: Rules (F001-D001)</option>' +
@@ -51,8 +57,7 @@ window.SOIP_VIEWS.anomalies = async function(container) {
                   '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">' +
                     '<div>' +
                       '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">' +
-                        '<span class="badge badge-navy mono">' + I.escHtml(f.rule_code) + '</span>' +
-                        '<span class="badge badge-neutral">' + I.escHtml(f.layer) + '</span>' +
+                        '<span class="badge badge-navy">' + I.escHtml(I.ruleLabel(f.rule_code)) + '</span>' +
                         S.severityBadge(f.severity) +
                         S.statusBadge(f.verification_status) +
                         '<span class="mono" style="font-size:11.5px;color:#475569;">' + I.bi('ثقة البيانات: ', 'Confidence: ') + f.data_confidence + '%</span>' +
@@ -92,6 +97,7 @@ window.SOIP_VIEWS.anomalies = async function(container) {
         '</div>' +
       '</div>';
 
+    document.getElementById('anom-rule').onchange = function(e) { filters.rule_code = e.target.value; filters.page = 1; load(); };
     document.getElementById('anom-layer').onchange = function(e) { filters.layer = e.target.value; filters.page = 1; load(); };
     document.getElementById('anom-sev').onchange = function(e) { filters.severity = e.target.value; filters.page = 1; load(); };
     document.getElementById('anom-prev').onclick = function() { if (filters.page > 1) { filters.page--; load(); } };

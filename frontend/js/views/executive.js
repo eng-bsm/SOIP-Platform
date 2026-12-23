@@ -47,9 +47,9 @@ window.SOIP_VIEWS.executive = async function(container) {
       '</div>'
     : '<div class="se-hero-sub">' + I.bi('التحليل الاستباقي المتقاطع مفعل بالكامل عبر أنظمة SAP وواعي والتتبع', 'Full cross-source proactive intelligence active across SAP, WAIE, and GPS') + '</div>';
 
-  // Anomaly rule bar items
+  // Anomaly breakdown by clear Arabic/English anomaly type
   const ruleItems = Object.keys(summary.anomalyByRule || {}).map(function(code) {
-    return { label: code, value: summary.anomalyByRule[code] };
+    return { label: I.ruleLabel(code), value: summary.anomalyByRule[code] };
   }).sort(function(a, b) { return b.value - a.value; });
 
   // Severity donut
@@ -121,7 +121,7 @@ window.SOIP_VIEWS.executive = async function(container) {
     // Analytical Charts Row 2: Anomalies by Rule + Severity Donut + Geo + Investigation Progress
     '<div class="grid-2">' +
       '<div class="panel">' +
-        '<div class="panel-header"><div class="panel-title">' + I.bi('الشذوذ التشغيلي حسب القاعدة والطبقة', 'Operational Anomalies by Rule & Layer') + '</div></div>' +
+        '<div class="panel-header"><div class="panel-title">' + I.bi('الشذوذ التشغيلي حسب نوع الشذوذ ومستوى الخطورة', 'Operational Anomalies by Type & Severity') + '</div></div>' +
         '<div class="panel-body">' +
           '<div class="grid-2" style="margin-bottom:0;">' +
             '<div>' + C.renderDonut(sevSegments, I.bi('حالة', 'Findings')) + '</div>' +
@@ -162,7 +162,7 @@ window.SOIP_VIEWS.executive = async function(container) {
             '</tr></thead><tbody>' +
             summary.topFindings.map(function(f) {
               return '<tr>' +
-                '<td class="mono"><strong>' + I.escHtml(f.rule_code) + '</strong></td>' +
+                '<td><strong>' + I.escHtml(I.ruleLabel(f.rule_code)) + '</strong></td>' +
                 '<td class="mono">' + I.escHtml(f.unified_vehicle_id) + '</td>' +
                 '<td>' + I.escHtml(I.bi(f.title_ar, f.title_en)) + '</td>' +
                 '<td>' + S.severityBadge(f.severity) + '</td>' +
